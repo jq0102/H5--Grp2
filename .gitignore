@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.cache/
+.vite/
+coverage/
+__pycache__/
+*.log
+.env*
+!.env.example
+*.local
+*.pem
+*.key
+secrets/
+.vscode/
+.idea/
+.DS_Store
+test-results/
