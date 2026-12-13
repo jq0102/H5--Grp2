@@ -1,0 +1,17 @@
+export const config = {
+  background:'studio-background.png',
+  // 卷轴相对视口的宽度、面板间距与下方留白。框内使用原始像素坐标。
+  desk:{width:.735,gap:.032,bottom:.046},
+  frame:{file:'scroll-frame.png',x:0,y:0,w:2492,opacity:1,z:2},
+  line:{file:'scroll-lineart.png',x:160,y:100,w:2172,opacity:1,z:1},
+  // 印章位置相对各自的网格单元。未收集效果只作用于显示层。
+  seals:[
+    {label:'桥庙记忆',file:'stamp-temple.png',x:0,y:0,w:64,opacity:1,z:1},
+    {label:'水乡记忆',file:'stamp-water.png',x:0,y:0,w:64,opacity:1,z:2},
+    {label:'市井记忆',file:'stamp-market.png',x:0,y:0,w:64,opacity:1,z:3}
+  ],
+  locked:{grayscale:1,saturation:.15,opacity:.77},
+  town:'chapters/bridge/assets/town.svg',
+  audio:{panel:null,wind:null,typing:null},
+  timing:{character:46, pause:300, panel:350, advance:1950, bloom:1450, clear:1300}
+}
