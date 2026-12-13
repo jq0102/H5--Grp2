@@ -4,7 +4,7 @@ with sync_playwright() as p:
     page = browser.new_page(has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto('http://127.0.0.1:8000')
+    page.goto('http://127.0.0.1:3100/demo.html')
     page.wait_for_timeout(400)
     assert not errors, errors
     world = page.locator('#world')

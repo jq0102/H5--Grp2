@@ -1,0 +1,71 @@
+body[data-chapter=prologue] {
+  --paper:#f7edd4; --rust:#913822; --text:#392e22; --rule:#ad8a58;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;
+  --size:clamp(14px,1.96vh,26px);
+  --feedback:180ms;
+  margin:0;background:#30251b;color:var(--text);font:var(--size)/1.5 var(--serif);
+  overflow:hidden;height:100vh;height:100dvh;
+}
+[hidden]{display:none!important}
+#room,#ink,#grain,#rotate {position:fixed;inset:0;width:100%;height:100%}
+#room {overflow:hidden;transform-origin:50% 75%;user-select:none}
+.plane {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:3}
+.plane {height:100%;width:300vh;width:300dvh}
+.plane img {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#grain,section:after {pointer-events:none;background:var(--grain);opacity:.11;mix-blend-mode:multiply}
+section {
+ position:fixed;left:50%;top:3%;transform:translateX(-50%);width:min(82vh,62vw);
+ max-height:52%;padding:1.1em 2.15em;box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;
+ background:radial-gradient(ellipse,#fff9e9 10%,var(--paper) 74%,#dec8a1);
+ box-shadow:0 16px 55px #22100888,0 0 0 3px #57351f, inset 0 0 18px #a8753544;
+ outline:1px solid var(--rule);outline-offset:-.65em;
+}
+section:before,section:after {position:absolute;content:"";inset:0;pointer-events:none}
+section:before {inset:.85em;border:1px solid #b897635e;
+ background:var(--corner) top left,var(--corner) top right,var(--corner) bottom left,var(--corner) bottom right;
+ background-size:1.6em 1.6em;background-repeat:no-repeat;
+ --corner:radial-gradient(closest-side,transparent 36%,#ad8a58 39% 54%,transparent 56%)}
+h1,h2,p,ul {margin:0}
+h1 {font-size:1.34em;letter-spacing:.35em;display:flex;align-items:center;line-height:1.2}
+h1:before,h1:after {content:"";width:3em;height:.28em;background:linear-gradient(90deg,transparent,var(--rule));clip-path:polygon(0 46%,89% 46%,95% 0,100% 50%,95% 100%,89% 54%,0 54%);margin-right:.55em}
+h1:after {transform:rotate(180deg);margin:0 0 0 .2em}
+article {overflow:auto;width:100%;scrollbar-width:thin;overscroll-behavior:contain}
+strong {color:var(--rust);white-space:nowrap}
+p {margin-top:.25em;text-align:justify}
+p:last-child, #memories {text-align:center}
+#memories {margin:.45em auto 0;line-height:1.25}
+ul {padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);width:86%;margin:auto}
+li {font-weight:600}
+li img {
+ display:block;position:relative;width:var(--seal-size);margin:0 auto .18em;
+ transition:filter .38s ease, opacity .38s ease;
+}
+li.locked img {filter:var(--locked-filter);opacity:var(--locked-opacity)}
+@media(hover:hover){li.locked:hover img {filter:none;opacity:var(--opacity)}}
+li.locked:focus-visible img,li.locked.pressed img {filter:none;opacity:var(--opacity)}
+output {display:block;color:#755133;letter-spacing:.1em;margin-top:.22em;font-weight:600}
+.waiting {visibility:hidden}
+button {flex:none;position:relative;margin-top:.48em;color:#fff7dc;cursor:pointer;
+ border:0;background:linear-gradient(110deg,#792513,#b24628 50%,#852e1e);padding:.34em 2.45em .34em 2.75em;
+ font:700 1.1em/1.5 var(--serif);letter-spacing:.3em;transition:transform var(--feedback),filter var(--feedback);
+ clip-path:polygon(0 9%,6% 5%,4% 2%,72% 0,99% 4%,97% 11%,100% 13%,98% 89%,100% 94%,91% 96%,92% 100%,2% 97%,3% 89%,0 90%,2% 21%)}
+button:after {content:"";position:absolute;inset:5px 10px;border:1px solid #edcd887d}
+button:hover,button:focus-visible {filter:brightness(1.2);transform:translateY(-2px)}
+button:active {transform:scale(.96)}
+#rotate {display:none}
+@media(max-height:680px){
+ section {width:65vw;max-height:55%;top:2%;line-height:1.38;padding:1em 1.7em}
+}
+@media(max-height:560px){
+ section {width:76vw;max-height:58%;top:1.5%}
+ h1 {font-size:1.1em}
+}
+@media(orientation:portrait){#rotate {display:grid;place-items:center;background:var(--paper)}}
+@media(prefers-reduced-motion:reduce){button,li img {transition:none}}
+@media(min-aspect-ratio:3/1){.plane {width:100vw;height:33.333333vw}}
+@media(max-height:600px){
+ li img {width:2.7em}
+ section {padding-block:.85em}
+ p {margin-top:.12em}
+}

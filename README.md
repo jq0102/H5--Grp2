@@ -6,15 +6,18 @@ H5 Group 2 · Collaborative interactive H5 project.
 
 ## 运行
 
-在仓库根目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`，在同一台电脑打开 http://127.0.0.1:8000/ 。不要双击 HTML，模块需要 HTTP。按 Ctrl+C 停止。iPad 可访问部署了同一目录的静态站点。
+在仓库根目录执行 `python3 -m http.server 3100 --bind 127.0.0.1`，在同一台电脑打开 http://127.0.0.1:3100/ 。不要双击 HTML，模块需要 HTTP。按 Ctrl+C 停止。iPad 可访问部署了同一目录的静态站点。
 
-左右拖动或按底部箭头，点击人物、物件、虚线区域查看反馈。点三次「解锁记忆」观察局部到全幅的变化。切换章节会交换两个元素的位置，保留进度。重置回到 A 章起点，刷新也会清空进度。
+默认页面为序章。等候逐字引导完成，悬停或触屏按住印章预览彩色，松开复原。点击「开始采风」进入桥边定格。刷新可重播。章节配置在 chapters/prologue/config.js，typing 音频默认留空。
+
+原框架测试页打开 /demo.html。左右拖动或按底部箭头，点击人物、物件、虚线区域查看反馈。点三次「解锁记忆」观察局部到全幅的变化。切换章节会交换两个元素的位置，保留进度。重置回到 A 章起点，刷新也会清空进度。
 
 ## 目录与修改入口
 
 |路径|用途|
 |---|---|
-|index.html、app.js、ui.css|固定界面、章节注册、全局样式与参数|
+|index.html、chapters/prologue/、chapters/bridge/|序章入口、引导与桥边落点|
+|demo.html、app.js、ui.css|固定界面、章节注册、全局样式与参数|
 |core/view.js|缩放、坐标反算、边界、指针手势|
 |core/scene.js、core/memory.js|图层、转场、显色、状态|
 |demo.js、assets/|共用测试配置、两张 SVG 长卷和两张透明 PNG|
@@ -23,12 +26,12 @@ H5 Group 2 · Collaborative interactive H5 project.
 
 修改单章时在该章 elements 中覆盖对应字段，例如把人物横坐标改为 300 可写成
 `targets.map(item => item.id === 'person' ? {...item, x:300} : {...item})`。
-增加章节时复制一个章节目录，修改 id、name、交互及样式选择器，在 app.js 导入并加入章节数组，在 index.html 引入样式。
+增加章节时复制一个章节目录，修改 id、name、交互及样式选择器，在 app.js 导入并加入章节数组，在 demo.html 引入样式。
 
 ## 测试
 
 - Node.js 24 在根目录运行 `node --test`，验证坐标、边界、记忆规则。
-- 保持上述服务器运行。在本云环境另开终端执行 `python3 tests/browser.py`。脚本需要 Python Playwright、Pillow 和 /usr/bin/chromium。其他 Linux 环境可用虚拟环境安装 `python3 -m pip install playwright Pillow`，并安装 Chromium 或调整脚本中的浏览器路径。
+- 保持上述服务器运行。在本云环境另开终端执行 `python3 tests/prologue.py` 测试序章，执行 `python3 tests/browser.py` 测试原框架。脚本需要 Python Playwright、Pillow 和 /usr/bin/chromium。其他 Linux 环境可用虚拟环境安装 `python3 -m pip install playwright Pillow`，并安装 Chromium 或调整脚本中的浏览器路径。
 - 手工复核桌面和 iPad Safari 横竖屏、两端边界、从人物开始拖动再返回、三次解锁中途切章和重置。模拟触摸无法代替真机测试。
 
 ## GitHub 协作

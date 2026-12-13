@@ -2,31 +2,28 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>桥渡时光：金泽百态图 · 交互原型</title>
-<link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="chapters/a/style.css">
-<link rel="stylesheet" href="chapters/b/style.css">
-<header>
-<svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 10L16 3L30 10L16 17Z" fill="currentColor"/><path d="M2 16L16 23L30 16M2 22L16 29L30 22"/></svg>
-<h1>桥渡时光：金泽百态图</h1><small>交互原型</small>
-<nav aria-label="测试章节"></nav>
-<button id="reset" title="重置测试"><span>↺</span> 重置</button>
-</header>
-<main>
-<div id="world"></div>
-<div class="info"><b>长卷坐标系</b>　2172 × 724 px</div>
-<output></output>
-<div id="notice" role="status"></div>
+<link rel="icon" href="data:,">
+<title>桥渡时光：金泽百态图 · 序章</title>
+<link rel="stylesheet" href="chapters/prologue/style.css">
+<link rel="stylesheet" href="chapters/prologue/studio.css">
+<body data-chapter="prologue" data-phase="loading">
+<main id="room" aria-label="画室书案上的白描长卷">
+  <div id="mount"></div>
 </main>
-<footer>
-<section><b>记忆补全</b><strong></strong><div id="steps"></div></section>
-<button id="unlock">解锁记忆 <span>＋</span></button>
-<aside>
-<button id="left" aria-label="向左探索">‹</button>
-<div id="track"><div></div></div>
-<button id="right" aria-label="向右探索">›</button>
-</aside>
-</footer>
+<div class="plane" id="town" role="img" aria-label="金泽古镇，石桥横跨河道，桥边小店升起热气，远处露出庙檐。" hidden></div>
+<canvas id="ink" aria-hidden="true" hidden></canvas>
+<div id="grain"></div>
+<section role="dialog" aria-labelledby="heading" hidden>
+  <h1 id="heading">序章</h1>
+  <article tabindex="0">
+    <p><strong>【你的身份】</strong>你是一位受邀绘制金泽古镇长卷的画家。</p>
+    <p><strong>【故事背景】</strong>金泽素以古桥闻名。你查阅了大量资料，描绘出一座座古桥、河道和沿岸屋舍。可当画作即将完成时，你却发现：画里的建筑清晰可见，整座古镇却显得空荡荡的。明明已经画出了金泽，为什么这幅画还是少了些什么？</p>
+    <p><strong>【你的任务】</strong>沿着古桥的线索，完成三次采风调查，收集三份记忆：</p>
+    <div id="memories"><ul></ul><output aria-label="记忆进度"></output></div>
+    <p>每完成一次探索，画卷就会增添新的内容。</p>
+  </article>
+  <button type="button" disabled>开始采风</button>
+</section>
 <div id="rotate">请将设备横置，体验横屏长卷</div>
-<script type="module" src="app.js"></script>
-</html>
+<script type="module" src="chapters/prologue/index.js"></script>
+</body></html>
