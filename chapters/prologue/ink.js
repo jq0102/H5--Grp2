@@ -14,9 +14,10 @@ function prepare(canvas,line,town,atlas,spec){
   s.fillStyle='#efe5cb'
   s.fillRect(0,0,w,h)
 
-  // The live scene fits by height, with horizontal cropping on ordinary screens.
-  const sceneWidth=w>3*h ? w : 3*h
-  const sceneHeight=w>3*h ? w/3 : h
+  // Match the chapter panorama's object-fit:contain, including the paper margins.
+  const view=town.firstElementChild
+  const scale=Math.min(w/view.naturalWidth,h/view.naturalHeight)
+  const sceneWidth=view.naturalWidth*scale, sceneHeight=view.naturalHeight*scale
   s.drawImage(town.firstElementChild,(w-sceneWidth)/2,(h-sceneHeight)/2,sceneWidth,sceneHeight)
 
   const mask=document.createElement('canvas')

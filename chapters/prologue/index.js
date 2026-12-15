@@ -1,3 +1,4 @@
+import {arrival,enterBridge} from '../bridge/index.js'
 import {createTyping} from './typing.js'
 import {prepareScroll} from './opening.js'
 import {narrate} from './guide.js'
@@ -89,7 +90,9 @@ const observer=new ResizeObserver(resize)
 observer.observe(room)
 
 paper()
-place(town,config.town)
+const panorama=place(town,arrival.panorama)
+const near=place(town,arrival.near)
+near.hidden=true
 const atlas=place(document.body,assets+config.ink.file)
 atlas.hidden=true
 
@@ -132,6 +135,7 @@ async function open(){
       document.body.style.background='#efe5cb'
       phase('bridge')
       document.title='桥渡时光：金泽百态图 · 金泽古镇'
+      await enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll:closedImage})
     }
   },{once:true})
 }

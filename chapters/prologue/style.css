@@ -1,4 +1,4 @@
-body[data-chapter=prologue] {
+body:is([data-chapter=prologue],[data-chapter=bridge]) {
   --paper:#f7edd4; --rust:#913822; --text:#392e22; --rule:#ad8a58;
   --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;
   --size:clamp(14px,1.96vh,26px);

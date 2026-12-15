@@ -1,0 +1,16 @@
+[data-chapter=bridge] #town {
+  position:fixed;inset:0;width:100%;height:100%;transform:none;
+  overflow:hidden;user-select:none;background:#efe5cb;
+}
+[data-chapter=bridge] #town img {object-fit:contain}
+[data-chapter=bridge] #grain {display:none}
+[data-chapter=bridge] #rotate {z-index:5}
+[data-chapter=bridge] #arrival {
+  top:38%;height:auto;padding-block:2em;gap:.6em;
+  line-height:1.85;text-align:center;touch-action:manipulation;
+}
+[data-chapter=bridge] #arrival:has(button:disabled) {cursor:pointer}
+@media (hover:hover) and (pointer:fine) {
+  [data-chapter=bridge][data-phase=near] #town {cursor:var(--scroll-cursor,auto)}
+  [data-chapter=bridge] #town :is(button,a) {cursor:pointer}
+}
