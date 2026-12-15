@@ -48,38 +48,24 @@ with sync_playwright() as p:
     assert page.is_hidden('li:first-child')
     before=page.locator('#mount').bounding_box()
     panel_box=page.locator('section').bounding_box()
-    sizes=[]
-    for i,title in enumerate(['你的身份','故事背景','你的任务'],1):
-        page.wait_for_selector(f'section[data-stage="{i}"]')
-        if i>1: page.wait_for_timeout(950)
-        assert page.inner_text('h1')==title
-        assert page.locator('article:visible').count()==1
-        text=page.locator('article:visible p').first
-        sizes.append(text.evaluate('e=>getComputedStyle(e).fontSize'))
-        assert page.locator('section').bounding_box()==panel_box
-        assert page.locator('#mount').bounding_box()==before
-        if i==1:
-            assert first.evaluate('e=>e.scrollWidth<=e.clientWidth && e.clientHeight<=parseFloat(getComputedStyle(e).lineHeight)+1')
-        if i==2:
-            lines=page.locator('article:visible p')
-            assert lines.all_text_contents()==['金泽素以古桥闻名。', '你查阅了大量资料，描绘出一座座古桥、河道和沿岸屋舍。', '可当画作即将完成时，', '你却发现：画里的建筑清晰可见，整座古镇却显得空荡荡的。', '明明已经画出了金泽，为什么这幅画还是少了些什么？']
-            assert lines.evaluate_all("""ps=>ps.every(p=>getComputedStyle(p).textAlign==='center'
-                && p.scrollWidth<=p.clientWidth && p.clientHeight<=parseFloat(getComputedStyle(p).lineHeight)+1)""")
-        if i!=3: assert page.is_hidden('li:first-child')
-        if len(sys.argv)==1:
-            page.click('#heading')
-            page.wait_for_timeout(130)
-            assert not text.locator('.waiting').count()
-        if i<3:
-            page.wait_for_selector('#continue-hint')
-            notes=page.evaluate('window.notes')
-            assert notes and notes[-1][0]=='stop',notes
-            assert all(15<duration<16 and state=='running' for _,duration,state in notes)
-            page.wait_for_timeout(1700 if i==1 else 300)
-            assert page.inner_text('h1')==title and notes==page.evaluate('window.notes')
-            page.click('#continue-hint')
-    assert len(set(sizes))==1
-    page.wait_for_selector('[data-phase=intro]')
+    page.wait_for_selector('article:nth-child(2) h1')
+    assert first.is_visible() and not first.locator('.waiting').count()
+    assert page.is_hidden('article:last-child h1')
+    lines=page.locator('article:nth-child(2) p')
+    assert lines.all_text_contents()==['金泽素以古桥闻名。', '你查阅了大量资料，描绘出一座座古桥、河道和沿岸屋舍。', '可当画作即将完成时，', '你却发现：画里的建筑清晰可见，整座古镇却显得空荡荡的。', '明明已经画出了金泽，为什么这幅画还是少了些什么？']
+    assert lines.evaluate_all("""ps=>ps.every(p=>getComputedStyle(p).textAlign==='center'
+        && p.scrollWidth<=p.clientWidth && p.clientHeight<=parseFloat(getComputedStyle(p).lineHeight)+1)""")
+    assert first.evaluate('p=>p.scrollWidth<=p.clientWidth')
+    assert page.locator('section').bounding_box()==panel_box
+    page.wait_for_selector('article:nth-child(3) h1')
+    assert page.locator('h1:visible').all_text_contents()==['【你的身份】','【故事背景】','【你的任务】']
+    assert page.locator('p').evaluate_all('ps=>new Set(ps.map(p=>getComputedStyle(p).fontSize)).size===1')
+    assert page.is_hidden('button')
+    page.click('#guide h1 >> nth=0')
+    page.wait_for_selector('[data-phase=intro]',timeout=1000)
+    assert not page.locator('#guide .waiting').count()
+    assert page.locator('section').bounding_box()==panel_box
+    assert page.evaluate('window.notes.length')>0
     assert page.is_hidden('#continue-hint')
     log=page.evaluate('window.notes')
     assert [entry[0] for entry in log]==['start','stop']*(len(log)//2)
@@ -111,7 +97,7 @@ with sync_playwright() as p:
         assert abs(box['x']+box['width']/2-w/2)<1
         assert box['y']+box['height']<=h
         if h>=700:
-            assert page.locator('article:visible').evaluate('n=>n.scrollHeight<=n.clientHeight+1')
+            assert page.locator('article:visible').first.evaluate('n=>n.scrollHeight<=n.clientHeight+1')
     page.set_viewport_size(dict(width=1024,height=768))
     paper=page.locator('#mount img').last.bounding_box()
     page.click('button')
@@ -126,7 +112,7 @@ with sync_playwright() as p:
         touch=browser.new_page(has_touch=True,reduced_motion='reduce',viewport=dict(width=1024,height=768))
         touch.goto(url)
         touch.tap("#unroll")
-        for i in range(2): touch.tap("#continue-hint")
+
         touch.wait_for_selector("[data-phase=intro]")
         stamp=touch.locator('li img').first
         pos=stamp.bounding_box()

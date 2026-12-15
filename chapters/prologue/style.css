@@ -31,11 +31,12 @@ h1,h2,p,ul {margin:0}
 h1 {color:var(--rust);margin-bottom:.55em;padding-left:.35em;font-size:1.28em;letter-spacing:.35em;display:flex;align-items:center;line-height:1.2}
 h1:before,h1:after {content:"";width:3em;height:.28em;background:linear-gradient(90deg,transparent,var(--rule));clip-path:polygon(0 46%,89% 46%,95% 0,100% 50%,95% 100%,89% 54%,0 54%);margin-right:.55em}
 h1:after {transform:rotate(180deg);margin:0 0 0 .2em}
-article {width:100%;text-align:center;line-height:1.7}
-article:not(:last-of-type) p {white-space:nowrap;text-align:center}
-article:nth-of-type(2) p {line-height:1.85}
-article:last-of-type {max-width:23.5em}
-article:last-of-type p:first-child {text-wrap:balance}
+#guide {height:auto;width:34em;gap:.38em;padding:1.38em 2em;top:var(--guide-top,27%)}
+#guide article {width:100%;text-align:center;line-height:1.46;white-space:nowrap}
+#guide h1 {justify-content:center;margin:0 0 .12em}
+#guide #memories {margin:.2em auto}
+#guide li img {width:min(var(--seal-size),3.55em)}
+#guide button {margin-top:.35em}
 body[data-phase=typing] section {cursor:pointer;touch-action:manipulation}
 #memories {margin:.45em auto 0;line-height:1.25}
 ul {padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);width:86%;margin:auto}
@@ -64,10 +65,3 @@ button:active {transform:scale(.96)}
  section {top:29%;height:19.4em;padding-block:1.2em}
  li img {width:3.25em}
 }
-#continue-hint {
- position:absolute;bottom:1.65em;left:50%;transform:translateX(-50%);
- color:#865434;font-size:.82em;letter-spacing:.12em;
- animation:continue-pulse 2.5s ease-in-out infinite;
-}
-@keyframes continue-pulse {0%,100% {opacity:.64} 50% {opacity:1}}
-@media(prefers-reduced-motion:reduce){#continue-hint {animation:none}}

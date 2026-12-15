@@ -2,10 +2,10 @@
 export function layout(room,mount,panel,desk) {
   const w=room.clientWidth, h=room.clientHeight
   const top=h*(h<=560 ? .627 : h<=680 ? .602 : .5451)
-  // One scale for all three stages, even on short landscape screens.
-  const em=parseFloat(getComputedStyle(panel).fontSize)
-  const scaleLimit=h<=680 ? 20.8 : 21.5
-  const panelScale=Math.min(1,w*.94/panel.offsetWidth,(top-h*desk.gap)/(scaleLimit*em))
+  // Measure the entire guide, including unrevealed lines and seals.
+  const guideHeight=top-h*desk.gap
+  panel.style.setProperty('--guide-top',top/2+'px')
+  const panelScale=Math.min(1,w*.94/panel.offsetWidth,guideHeight/panel.offsetHeight)
   panel.style.setProperty('--panel-scale',panelScale)
   const bottom=Math.min(h*(1-desk.bottom),Math.max(h*.86,w*.65))
   const available=bottom-top
