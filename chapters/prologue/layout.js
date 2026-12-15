@@ -1,7 +1,12 @@
-// Center the scroll between the panel and desk edge. Both PNGs share one projection.
+// Anchor the scroll independently of the current dialogue height.
 export function layout(room,mount,panel,desk) {
   const w=room.clientWidth, h=room.clientHeight
-  const top=Math.max(.535*h,panel.getBoundingClientRect().bottom+h*desk.gap)
+  const top=h*(h<=560 ? .627 : h<=680 ? .602 : .5451)
+  // One scale for all three stages, even on short landscape screens.
+  const em=parseFloat(getComputedStyle(panel).fontSize)
+  const scaleLimit=h<=680 ? 20.8 : 21.5
+  const panelScale=Math.min(1,w*.94/panel.offsetWidth,(top-h*desk.gap)/(scaleLimit*em))
+  panel.style.setProperty('--panel-scale',panelScale)
   const bottom=Math.min(h*(1-desk.bottom),Math.max(h*.86,w*.65))
   const available=bottom-top
   const width=Math.min(w*desk.width,available*2.15/.72)

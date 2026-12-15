@@ -14,8 +14,9 @@ body[data-chapter=prologue] {
 .plane img {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grain,section:after {pointer-events:none;background:var(--grain);opacity:.11;mix-blend-mode:multiply}
 section {
- position:fixed;left:50%;top:3%;transform:translateX(-50%);width:min(82vh,62vw);
- max-height:52%;padding:1.1em 2.15em;box-sizing:border-box;
+ position:fixed;left:50%;top:27%;transform:translate(-50%,-50%) scale(var(--panel-scale,1));
+ font-size:calc(var(--size) + 2px);width:32em;height:21.2em;justify-content:center;overflow:hidden;
+ padding:1.45em 2em;box-sizing:border-box;
  display:flex;flex-direction:column;align-items:center;
  background:radial-gradient(ellipse,#fff9e9 10%,var(--paper) 74%,#dec8a1);
  box-shadow:0 16px 55px #22100888,0 0 0 3px #57351f, inset 0 0 18px #a8753544;
@@ -27,13 +28,15 @@ section:before {inset:.85em;border:1px solid #b897635e;
  background-size:1.6em 1.6em;background-repeat:no-repeat;
  --corner:radial-gradient(closest-side,transparent 36%,#ad8a58 39% 54%,transparent 56%)}
 h1,h2,p,ul {margin:0}
-h1 {font-size:1.34em;letter-spacing:.35em;display:flex;align-items:center;line-height:1.2}
+h1 {color:var(--rust);margin-bottom:.55em;padding-left:.35em;font-size:1.28em;letter-spacing:.35em;display:flex;align-items:center;line-height:1.2}
 h1:before,h1:after {content:"";width:3em;height:.28em;background:linear-gradient(90deg,transparent,var(--rule));clip-path:polygon(0 46%,89% 46%,95% 0,100% 50%,95% 100%,89% 54%,0 54%);margin-right:.55em}
 h1:after {transform:rotate(180deg);margin:0 0 0 .2em}
-article {overflow:auto;width:100%;scrollbar-width:thin;overscroll-behavior:contain}
-strong {color:var(--rust);white-space:nowrap}
-p {margin-top:.25em;text-align:justify}
-p:last-child, #memories {text-align:center}
+article {width:100%;text-align:center;line-height:1.7}
+article:not(:last-of-type) p {white-space:nowrap;text-align:center}
+article:nth-of-type(2) p {line-height:1.85}
+article:last-of-type {max-width:23.5em}
+article:last-of-type p:first-child {text-wrap:balance}
+body[data-phase=typing] section {cursor:pointer;touch-action:manipulation}
 #memories {margin:.45em auto 0;line-height:1.25}
 ul {padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);width:86%;margin:auto}
 li {font-weight:600}
@@ -54,18 +57,10 @@ button:after {content:"";position:absolute;inset:5px 10px;border:1px solid #edcd
 button:hover,button:focus-visible {filter:brightness(1.2);transform:translateY(-2px)}
 button:active {transform:scale(.96)}
 #rotate {display:none}
-@media(max-height:680px){
- section {width:65vw;max-height:55%;top:2%;line-height:1.38;padding:1em 1.7em}
-}
-@media(max-height:560px){
- section {width:76vw;max-height:58%;top:1.5%}
- h1 {font-size:1.1em}
-}
 @media(orientation:portrait){#rotate {display:grid;place-items:center;background:var(--paper)}}
 @media(prefers-reduced-motion:reduce){button,li img {transition:none}}
 @media(min-aspect-ratio:3/1){.plane {width:100vw;height:33.333333vw}}
-@media(max-height:600px){
- li img {width:2.7em}
- section {padding-block:.85em}
- p {margin-top:.12em}
+@media(max-height:680px){
+ section {top:29%;height:19.4em;padding-block:1.2em}
+ li img {width:3.25em}
 }
