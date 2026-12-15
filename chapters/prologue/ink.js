@@ -1,36 +1,105 @@
-// Compute the ink's arrival time once per pixel. Layered noise breaks up the wet edge.
-export function wash(canvas, mount) {
-  const w = canvas.width = 620
-  const h = canvas.height = Math.round(w * innerHeight / innerWidth)
-  const ctx = canvas.getContext('2d')
-  const frame = ctx.createImageData(w,h)
-  const arrival = new Float32Array(w*h)
-  const random = Float32Array.from(arrival,()=>Math.random()-.5)
-  const lerp = (a,b,t)=>a+(b-a)*t
-  function noise(x,y,size) {
-    const u=x/size,v=y/size
-    const i=Math.floor(v)*w+Math.floor(u)
-    const row = j=>lerp(random[j],random[j+1],u%1)
-    return lerp(row(i),row(i+w),v%1)
+// ink.mp4 → ink-mask.jpg: ffmpeg -i ink.mp4 -vf 'scale=400:300,format=gray,tile=10x9' -frames:v 1 -q:v 2 ink-mask.jpg
+// Decode once so the offline file needs neither video seeking nor autoplay.
+function prepare(canvas,line,town,atlas,spec){
+  const w=canvas.width=Math.min(1600,innerWidth*devicePixelRatio)
+  const h=canvas.height=Math.round(w*innerHeight/innerWidth)
+  const ctx=canvas.getContext('2d')
+  const rect=line.getBoundingClientRect()
+  const x=(rect.left+rect.width/2)*w/innerWidth
+  const y=(rect.top+rect.height/2)*h/innerHeight
+  const scene=document.createElement('canvas')
+  scene.width=w
+  scene.height=h
+  const s=scene.getContext('2d')
+  s.fillStyle='#efe5cb'
+  s.fillRect(0,0,w,h)
+
+  // The live scene fits by height, with horizontal cropping on ordinary screens.
+  const sceneWidth=w>3*h ? w : 3*h
+  const sceneHeight=w>3*h ? w/3 : h
+  s.drawImage(town.firstElementChild,(w-sceneWidth)/2,(h-sceneHeight)/2,sceneWidth,sceneHeight)
+
+  const mask=document.createElement('canvas')
+  const mw=mask.width=560
+  const mh=mask.height=Math.round(mw*h/w)
+  const m=mask.getContext('2d',{willReadFrequently:true})
+  const fw=atlas.naturalWidth/spec.columns, fh=atlas.naturalHeight/spec.rows
+  const cx=x*mw/w, cy=y*mh/h
+  const reach=Math.hypot(Math.max(cx,mw-cx),Math.max(cy,mh-cy))
+  const distances=Float32Array.from({length:mw*mh},(_,i)=>
+    Math.hypot(i%mw-cx,Math.floor(i/mw)-cy)/reach)
+  const wet=new Uint8ClampedArray(mw*mh)
+  const radius=h*.012
+  function drop(t){
+    ctx.clearRect(0,0,w,h)
+    ctx.fillStyle=`rgba(31,33,29,${Math.min(1,t*5)})`
+    ctx.beginPath()
+    ctx.ellipse(x,y-h*.18*(1-t*t),radius,radius*(1+t*.7),0,0,Math.PI*2)
+    ctx.fill()
   }
-  const bounds = mount.getBoundingClientRect()
-  const top = bounds.top/innerHeight*h
-  const side = bounds.left/innerWidth*w
-  let peak = 0
-  for(let i=0;i<arrival.length;i++) {
-    const x=i%w,y=Math.floor(i/w)
-    const distance = Math.min(...[side,w-side,w*.32,w*.68].map(cx=>Math.hypot(x-cx,y-top)))
-    const ripple = noise(x,y,47)*82+noise(x,y,17)*33+noise(x,y,6)*14+random[i]*7
-    arrival[i]=Math.max(0,distance+ripple)
-    peak=Math.max(peak,arrival[i])
-    const shade=42+ripple*.48+random[i]*19
-    frame.data.set([shade,shade+6,shade+3,0],i*4)
-  }
-  return progress=>{
-    for(let i=0;i<arrival.length;i++){
-      const depth=progress*(peak+50)-arrival[i]
-      frame.data[i*4+3]=depth>40?255:Math.max(0,depth*5+(depth>10?55:0))
+  function spread(t){
+    const frame=Math.floor(t*(spec.frames-1))
+    // Scale only the mask around the film's first blot, never the scroll.
+    const width=reach*(.14+3.1*t)
+    const height=width*fh/fw
+    m.fillStyle='#fff'
+    m.fillRect(0,0,mw,mh)
+    m.drawImage(atlas,frame%spec.columns*fw,Math.floor(frame/spec.columns)*fh,fw,fh,
+      cx-width*spec.originX,cy-height*spec.originY,width,height)
+    const image=m.getImageData(0,0,mw,mh)
+    const pixels=image.data
+    const finish=Math.max(0,(t-.84)/.16)
+    for(let i=0;i<wet.length;i++){
+      // Feather peripheral splashes and let the scene follow the wet front.
+      const d=distances[i]
+      const edge=Math.max(0,Math.min(1,(1.55*t+.032-d)/(.022+.28*t)))
+      const density=Math.max(0,1-pixels[4*i]/248)*edge
+      wet[i]=255*Math.max(finish,density)
+      const reveal=Math.min(1,Math.max(0,(t-.11-d*.51)/.24))
+      pixels[i*4]=36
+      pixels[i*4+1]=39
+      pixels[i*4+2]=35
+      pixels[i*4+3]=wet[i]*reveal
     }
-    ctx.putImageData(frame,0,0)
+    m.putImageData(image,0,0)
+    ctx.globalCompositeOperation='copy'
+    // A second, trailing front reveals the town only inside the wet area.
+    ctx.drawImage(mask,0,0,w,h)
+    ctx.globalCompositeOperation='source-in'
+    ctx.drawImage(scene,0,0)
+    ctx.globalCompositeOperation='destination-over'
+    for(let i=0;i<wet.length;i++) pixels[i*4+3]=wet[i]*.83
+    m.putImageData(image,0,0)
+    ctx.drawImage(mask,0,0,w,h)
+    ctx.globalCompositeOperation='source-over'
+  }
+  return {drop,spread}
+}
+
+export async function wash(canvas,line,town,timing,sound,atlas,spec){
+  canvas.hidden=false
+  let effect=prepare(canvas,line,town,atlas,spec)
+  let started=false
+  const resize=()=>{effect=prepare(canvas,line,town,atlas,spec)}
+  window.addEventListener('resize',resize)
+  sound('drop')
+  try{
+    await new Promise(resolve=>{
+      const start=performance.now()
+      function tick(now){
+        const elapsed=Math.max(0,now-start)
+        if(elapsed<timing.drop) effect.drop(elapsed/timing.drop)
+        else {
+          if(!started){sound('spread');started=true}
+          const t=Math.min(1,(elapsed-timing.drop)/timing.bloom)
+          effect.spread(t)
+          if(t===1) return resolve()
+        }
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  } finally {
+    window.removeEventListener('resize',resize)
   }
 }

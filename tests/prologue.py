@@ -13,6 +13,17 @@ with sync_playwright() as p:
         page.set_content(Path(sys.argv[1]).read_text())
     else:
         page.goto(url)
+    page.evaluate('''() => {
+      window.notes=[]
+      const proto=AudioBufferSourceNode.prototype
+      for(const action of ['start','stop']){
+        const original=proto[action]
+        proto[action]=function(...args){
+          window.notes.push([action,this.buffer.duration,this.context.state])
+          return original.apply(this,args)
+        }
+      }
+    }''')
     page.wait_for_selector('[data-phase=rolled]')
     page.wait_for_timeout(700)
     assert page.is_hidden('section') and page.is_visible('#unroll')
@@ -59,8 +70,20 @@ with sync_playwright() as p:
             page.click('#heading')
             page.wait_for_timeout(130)
             assert not text.locator('.waiting').count()
+        if i<3:
+            page.wait_for_selector('#continue-hint')
+            notes=page.evaluate('window.notes')
+            assert notes and notes[-1][0]=='stop',notes
+            assert all(15<duration<16 and state=='running' for _,duration,state in notes)
+            page.wait_for_timeout(1700 if i==1 else 300)
+            assert page.inner_text('h1')==title and notes==page.evaluate('window.notes')
+            page.click('#continue-hint')
     assert len(set(sizes))==1
     page.wait_for_selector('[data-phase=intro]')
+    assert page.is_hidden('#continue-hint')
+    log=page.evaluate('window.notes')
+    assert [entry[0] for entry in log]==['start','stop']*(len(log)//2)
+    print('audio segments',len(log)//2)
     assert before==page.locator('#mount').bounding_box()
     assert not page.is_disabled('button') and page.is_visible('button')
     assert page.locator('li').all_text_contents()==['桥庙记忆','水乡记忆','市井记忆']
@@ -90,9 +113,12 @@ with sync_playwright() as p:
         if h>=700:
             assert page.locator('article:visible').evaluate('n=>n.scrollHeight<=n.clientHeight+1')
     page.set_viewport_size(dict(width=1024,height=768))
+    paper=page.locator('#mount img').last.bounding_box()
     page.click('button')
     page.wait_for_selector('#ink',timeout=5000)
     assert page.is_disabled('button')
+    page.wait_for_timeout(1100)
+    assert page.locator('#mount img').last.bounding_box()==paper
     page.wait_for_selector('[data-phase=bridge]',timeout=12000)
     assert page.is_visible('#town') and page.is_hidden('#room') and page.is_hidden('section')
     assert not errors,errors
@@ -100,6 +126,7 @@ with sync_playwright() as p:
         touch=browser.new_page(has_touch=True,reduced_motion='reduce',viewport=dict(width=1024,height=768))
         touch.goto(url)
         touch.tap("#unroll")
+        for i in range(2): touch.tap("#continue-hint")
         touch.wait_for_selector("[data-phase=intro]")
         stamp=touch.locator('li img').first
         pos=stamp.bounding_box()

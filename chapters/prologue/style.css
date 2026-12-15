@@ -64,3 +64,10 @@ button:active {transform:scale(.96)}
  section {top:29%;height:19.4em;padding-block:1.2em}
  li img {width:3.25em}
 }
+#continue-hint {
+ position:absolute;bottom:1.65em;left:50%;transform:translateX(-50%);
+ color:#865434;font-size:.82em;letter-spacing:.12em;
+ animation:continue-pulse 2.5s ease-in-out infinite;
+}
+@keyframes continue-pulse {0%,100% {opacity:.64} 50% {opacity:1}}
+@media(prefers-reduced-motion:reduce){#continue-hint {animation:none}}
