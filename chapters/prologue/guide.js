@@ -1,5 +1,6 @@
 // Reserve each character's final position before the panel becomes visible.
 export async function narrate(panel,button,timing,typing,reduced) {
+  const pace=timing.guide
   const articles=[...panel.querySelectorAll('article')]
   for(const p of panel.querySelectorAll('p')){
     p.replaceChildren(...Array.from(p.textContent,char=>{
@@ -24,27 +25,36 @@ export async function narrate(panel,button,timing,typing,reduced) {
     animation?.finish()
   }
   function reveal(node,ms){
-    animation=node.animate([{opacity:0},{opacity:1}],ms)
+    animation=node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'})
     return animation.finished
   }
   document.addEventListener('click',finish,{once:true})
   if(!skip) await reveal(panel,timing.panel)
   for(const [index,article] of articles.entries()){
-    if(index && !skip) await pause(timing.paragraph)
+    // At section boundaries the longer pause includes the final punctuation.
+    const end=article.querySelector('p:last-child span:last-child')
     for(const item of article.querySelectorAll('h1, p span, #memories')){
       item.classList.remove('waiting')
       if(skip) continue
       if(item.tagName==='SPAN'){
-        typing.key(item.textContent)
-        await pause(timing.character)
+        const char=item.textContent
+        typing.key(char)
+        if(item===end && index<articles.length-1) await pause(pace.section)
+        else if(char==='，') await pause(pace.comma)
+        else if(char==='。' || char==='？') await pause(pace.sentence)
+        else await pause(pace.character)
+      } else if(item.tagName==='H1'){
+        await reveal(item,pace.heading)
+        if(!skip) await pause(pace.lead)
       } else if(item.id==='memories'){
         typing.stop()
-        await reveal(item,timing.fade)
+        await reveal(item,pace.fade)
       }
     }
     typing.stop()
   }
-  document.removeEventListener('click',finish)
   button.classList.remove('waiting')
+  if(!skip) await reveal(button,pace.fade)
+  document.removeEventListener('click',finish)
   button.disabled=false
 }
