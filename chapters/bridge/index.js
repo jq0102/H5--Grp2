@@ -1,8 +1,8 @@
+import {explore} from './panorama.js'
 export const arrival={
   panorama:'chapters/bridge/assets/panorama.png',
   near:'chapters/bridge/assets/riverside.png',
-  observe:1500,pause:360,approach:2200,cursorHeight:40,
-  focus:[.604,.69],
+  observe:1500,pause:360,approach:2200,cursorHeight:46,
   lines:[
     '你带着那幅没有完成的长卷，来到金泽古镇。',
     '桥、河道和沿岸屋舍，正如资料中所描述的那样出现在眼前。',
@@ -13,12 +13,17 @@ export const arrival={
 function scrollCursor(town,scroll){
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches) return
   const tile=document.createElement('canvas')
-  tile.height=arrival.cursorHeight
-  tile.width=Math.round(tile.height*scroll.naturalWidth/scroll.naturalHeight)
+  const pad=8,h=arrival.cursorHeight,w=Math.round(h*scroll.naturalWidth/scroll.naturalHeight)
+  tile.height=h+2*pad
+  tile.width=w+2*pad
   const ctx=tile.getContext('2d')
   ctx.imageSmoothingQuality='high'
-  ctx.drawImage(scroll,0,0,tile.width,tile.height)
-  town.style.setProperty('--scroll-cursor','url("'+tile.toDataURL()+'") '+Math.floor(tile.width/2)+' 3, auto')
+  ctx.shadowColor='white'
+  ctx.shadowBlur=5
+  ctx.drawImage(scroll,pad,pad,w,h)
+  ctx.shadowBlur=2
+  ctx.drawImage(scroll,pad,pad,w,h)
+  town.style.setProperty('--scroll-cursor','url("'+tile.toDataURL()+'") '+Math.floor(tile.width/2)+' 11, auto')
 }
 
 async function story(typing,timing,reduced){
@@ -83,19 +88,20 @@ async function story(typing,timing,reduced){
 export async function enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll}){
   document.body.dataset.chapter='bridge'
   town.setAttribute('aria-label','金泽古镇全景')
+  scrollCursor(town,scroll)
+  const view=explore(town,panorama,reduced)
   await new Promise(resolve=>setTimeout(resolve,arrival.observe))
+  view.lock()
   await story(typing,timing,reduced)
+  const target=view.dispose()
   phase('approach')
   near.hidden=false
   if(!reduced()){
-    // Move the foreground bridge towards the centre while the near view resolves.
-    const [x,y]=arrival.focus
-    const scale=Math.min(innerWidth/panorama.naturalWidth,innerHeight/panorama.naturalHeight)
-    const dx=(.5-x)*scale*panorama.naturalWidth
-    const dy=(.5-y)*scale*panorama.naturalHeight
     const options={duration:arrival.approach,easing:'cubic-bezier(.42,0,.24,1)',fill:'both'}
-    const far=panorama.animate([{transform:'none'},
-      {transform:'translate('+dx+'px,'+dy+'px) scale(1.48)'}],options)
+    const far=panorama.animate([
+      {transform:'none',objectPosition:panorama.style.objectPosition},
+      {transform:'translateY(-16%) scale(1.48)',objectPosition:target}
+    ],options)
     const close=near.animate([{opacity:0,transform:'translateY(2%) scale(1.08)'},
       {opacity:0,offset:.18},{opacity:1,offset:.85},{opacity:1,transform:'none'}],options)
     await Promise.all([far.finished,close.finished])
@@ -105,6 +111,5 @@ export async function enterBridge({town,panorama,near,typing,timing,reduced,phas
   }
   panorama.hidden=true
   town.setAttribute('aria-label','金泽古镇桥边')
-  scrollCursor(town,scroll)
   phase('near')
 }

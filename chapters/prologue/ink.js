@@ -1,3 +1,4 @@
+import {framing} from '../bridge/panorama.js'
 // ink.mp4 → ink-mask.jpg: ffmpeg -i ink.mp4 -vf 'scale=400:300,format=gray,tile=10x9' -frames:v 1 -q:v 2 ink-mask.jpg
 // Decode once so the offline file needs neither video seeking nor autoplay.
 function prepare(canvas,line,town,atlas,spec){
@@ -14,11 +15,9 @@ function prepare(canvas,line,town,atlas,spec){
   s.fillStyle='#efe5cb'
   s.fillRect(0,0,w,h)
 
-  // Match the chapter panorama's object-fit:contain, including the paper margins.
   const view=town.firstElementChild
-  const scale=Math.min(w/view.naturalWidth,h/view.naturalHeight)
-  const sceneWidth=view.naturalWidth*scale, sceneHeight=view.naturalHeight*scale
-  s.drawImage(town.firstElementChild,(w-sceneWidth)/2,(h-sceneHeight)/2,sceneWidth,sceneHeight)
+  const crop=framing(w,h,view)
+  s.drawImage(view,-crop.start,(h-crop.height)/2,crop.width,crop.height)
 
   const mask=document.createElement('canvas')
   const mw=mask.width=560
