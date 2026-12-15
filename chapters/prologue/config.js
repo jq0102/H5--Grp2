@@ -12,7 +12,8 @@ export const config = {
     {label:'市井记忆',file:'stamp-market.png',x:0,y:0,w:64,opacity:1,z:3}
   ],
   locked:{grayscale:1,saturation:.15,opacity:.77},
+  ink:{file:'ink-mask.jpg',columns:10,rows:9,frames:89,originX:.44,originY:.49},
   town:'chapters/bridge/assets/town.svg',
-  audio:{panel:null,wind:null,typing:null,confirm:null,unroll:null},
-  timing:{hint:450,unroll:2500,observe:2000,character:46, reading:[1500,6500], fade:480, panel:350, advance:1950, bloom:1450, clear:1300}
+  audio:{panel:null,wind:null,typing:{file:'typing.mp3',volume:.15,rate:1,ramp:.005},drop:null,spread:null,confirm:null,unroll:null},
+  timing:{hint:450,unroll:2500,observe:2000,character:46, fade:480, panel:350, inkFade:550, drop:430, bloom:2800}
 }

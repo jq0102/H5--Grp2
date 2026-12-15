@@ -1,3 +1,4 @@
+import {createTyping} from './typing.js'
 import {prepareScroll} from './opening.js'
 import {narrate} from './guide.js'
 import {layout} from './layout.js'
@@ -89,45 +90,19 @@ observer.observe(room)
 
 paper()
 place(town,config.town)
+const atlas=place(document.body,assets+config.ink.file)
+atlas.hidden=true
 
-// Optional short sample. Browsers can block playback before a user gesture.
-const keySample=config.audio.typing ? new Audio(config.audio.typing) : null
-function onKey(){
-  if(!keySample || !keySample.paused) return
-  keySample.volume=.13
-  keySample.play().catch(()=>{})
-}
-
-const play=(node,frames,duration,delay=0)=>node.animate(frames,{
-  duration,delay,fill:'both',easing:'ease-in-out'
-}).finished
+const typing=createTyping(assets+config.audio.typing.file,config.audio.typing)
+// Run synchronously in the first user gesture, before the opening animation.
+room.addEventListener('click',typing.unlock,{capture:true,once:true})
 
 async function transition(){
-  const draw=wash(ink,mount)
-  ink.hidden=false
-  play(panel,[{opacity:1},{opacity:0}],timing.panel)
-  const bounds=line.getBoundingClientRect()
-  const shift=(innerHeight/2-bounds.top-bounds.height/2)*2172/bounds.width
-  play(line,[{transform:'none'},{transform:`translateY(${shift}px) scale(2.8)`}],
-    timing.advance)
-  play(mount.firstChild,[{opacity:config.frame.opacity},{opacity:0}],timing.panel)
-  await new Promise(resolve=>{
-    const start=performance.now()+timing.panel+240
-    function step(now){
-      const progress=Math.min(1,(now-start)/timing.bloom)
-      if(progress>=0) draw(progress)
-      if(progress<1) requestAnimationFrame(step)
-      else resolve()
-    }
-    requestAnimationFrame(step)
-  })
-  background.hidden=room.hidden=panel.hidden=true
-  town.hidden=false
-  document.body.style.background='#efe5cb'
-  await Promise.all([
-    play(ink,[{opacity:1},{opacity:0}],timing.clear),
-    play(town.firstChild,[{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],timing.clear)
-  ])
+  await panel.animate([{opacity:1},{opacity:0}],{
+    duration:timing.inkFade,fill:'forwards',easing:'ease-in-out'
+  }).finished
+  panel.hidden=true
+  await wash(ink,line,town,timing,sound,atlas,config.ink)
 }
 async function open(){
   await Promise.all(pending)
@@ -141,15 +116,16 @@ async function open(){
   resize()
   sound('panel')
   const wind=sound('wind')
-  await narrate(panel,button,timing,onKey,reduced())
+  await narrate(panel,button,timing,typing,reduced())
   phase('intro')
   button.addEventListener('click',async()=>{
     button.disabled=true
-    observer.disconnect()
+    typing.stop()
     phase('transition')
     try {
       if(!reduced()) await transition()
     } finally {
+      observer.disconnect()
       wind?.pause()
       background.hidden=room.hidden=panel.hidden=ink.hidden=true
       town.hidden=false

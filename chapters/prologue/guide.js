@@ -1,7 +1,12 @@
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 
 // Keep the paper stationary. Each character occupies its final space before reveal.
-export async function narrate(panel,button,timing,onKey,reduced) {
+export async function narrate(panel,button,timing,typing,reduced) {
+  const hint=document.createElement('small')
+  hint.id='continue-hint'
+  hint.textContent='点击继续'
+  hint.hidden=true
+  panel.append(hint)
   const title=panel.querySelector('h1')
   const articles=[...panel.querySelectorAll('article')]
   const fade=async (nodes,from,to,ms)=>{
@@ -32,22 +37,29 @@ export async function narrate(panel,button,timing,onKey,reduced) {
     }
     for(const node of queue) node.classList.add('waiting')
     let skip=reduced
-    const finish=()=>{skip=true}
-    panel.addEventListener('click',finish)
+    const finish=()=>{
+      skip=true
+      typing.stop()
+    }
+    document.addEventListener('click',finish)
     await fade(previous ? content : [panel],0,1,timing.panel)
     for(const node of queue){
       node.classList.remove('waiting')
       if(!skip && node.tagName==='SPAN'){
-        onKey()
+        typing.key(node.textContent)
         await wait(timing.character)
       }
     }
-    panel.removeEventListener('click',finish)
+    typing.stop()
+    document.removeEventListener('click',finish)
     if(index===articles.length-1){
       button.disabled=false
       return
     }
-    await wait(timing.reading[index])
+    hint.hidden=false
+    await new Promise(resolve=>document.addEventListener('click',resolve,{once:true}))
+    typing.unlock()
+    hint.hidden=true
     await fade(content,1,0,timing.fade)
   }
 }
