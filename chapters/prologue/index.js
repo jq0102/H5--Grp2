@@ -1,3 +1,4 @@
+import {prepareScroll} from './opening.js'
 import {narrate} from './guide.js'
 import {layout} from './layout.js'
 import {createMemory} from '../../core/memory.js'
@@ -50,8 +51,10 @@ function layer(parent,item,label) {
     opacity:item.opacity,zIndex:item.z})
   return img
 }
-layer(mount,config.frame,'装裱框')
+const frame=layer(mount,config.frame,'装裱框')
 const line=layer(mount,config.line,'金泽白描长卷')
+const closedImage=place(mount,assets+config.closed.file)
+closedImage.hidden=true
 const {locked,seals}=config
 stamps.style.setProperty('--locked-filter',`grayscale(${locked.grayscale}) saturate(${locked.saturation})`)
 seals.forEach((item,i)=>{
@@ -76,10 +79,14 @@ seals.forEach((item,i)=>{
   li.onlostpointercapture=()=>li.classList.remove('pressed')
 })
 get('output').textContent=memory.count+'/'+seals.length
-const resize=()=>layout(room,mount,panel,config.desk)
+let opening
+function resize(){
+  layout(room,mount,panel,config.desk)
+  opening?.align()
+}
 const observer=new ResizeObserver(resize)
 observer.observe(room)
-observer.observe(panel)
+
 paper()
 place(town,config.town)
 
@@ -125,11 +132,15 @@ async function transition(){
 async function open(){
   await Promise.all(pending)
   panel.hidden=false
+  opening=prepareScroll(room,mount,frame,line,closedImage,config)
+  phase('rolled')
+  resize()
+  await opening.start({phase,sound,reduced})
+  opening=null
   phase('typing')
   resize()
   sound('panel')
   const wind=sound('wind')
-  if(!reduced()) panel.animate([{opacity:0},{opacity:1}],timing.panel)
   await narrate(panel,button,timing,onKey,reduced())
   phase('intro')
   button.addEventListener('click',async()=>{

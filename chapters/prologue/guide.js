@@ -1,48 +1,53 @@
-// Reserve each character's space from the outset, so the panel never pushes the scroll.
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+
+// Keep the paper stationary. Each character occupies its final space before reveal.
 export async function narrate(panel,button,timing,onKey,reduced) {
-  const article=panel.querySelector('article')
-  const steps=[]
-  const queue=(node,delay,typing=false)=>{
-    node.classList.add('waiting')
-    steps.push({node,delay,typing})
+  const title=panel.querySelector('h1')
+  const articles=[...panel.querySelectorAll('article')]
+  const fade=async (nodes,from,to,ms)=>{
+    if(reduced) return
+    await Promise.all(nodes.map(node=>node.animate(
+      [{opacity:from},{opacity:to}],{duration:ms,easing:'ease-in-out'}
+    ).finished))
   }
-  for(const block of article.children) {
-    if(block.id==='memories') {
-      for(const part of block.querySelectorAll('li,output')) queue(part,timing.pause)
-    } else {
-      const nodes=[]
-      const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT)
-      while(walker.nextNode()) nodes.push(walker.currentNode)
-      for(const text of nodes) {
-        const chars=Array.from(text.data,char=>{
+
+  for(const [index,article] of articles.entries()){
+    const previous=articles[index-1]
+    if(previous) previous.hidden=true
+    title.textContent=article.dataset.title
+    article.hidden=false
+    panel.dataset.stage=String(index+1)
+    const content=[title,article]
+    const queue=[]
+    for(const block of article.children){
+      if(block.tagName==='P'){
+        const chars=Array.from(block.textContent,char=>{
           const span=document.createElement('span')
           span.textContent=char
-          queue(span,timing.character,true)
+          queue.push(span)
           return span
         })
-        text.replaceWith(...chars)
+        block.replaceChildren(...chars)
+      } else queue.push(block)
+    }
+    for(const node of queue) node.classList.add('waiting')
+    let skip=reduced
+    const finish=()=>{skip=true}
+    panel.addEventListener('click',finish)
+    await fade(previous ? content : [panel],0,1,timing.panel)
+    for(const node of queue){
+      node.classList.remove('waiting')
+      if(!skip && node.tagName==='SPAN'){
+        onKey()
+        await wait(timing.character)
       }
-      steps.at(-1).delay+=timing.pause
     }
+    panel.removeEventListener('click',finish)
+    if(index===articles.length-1){
+      button.disabled=false
+      return
+    }
+    await wait(timing.reading[index])
+    await fade(content,1,0,timing.fade)
   }
-  queue(button,0)
-  let follow=true
-  const stop=()=>{follow=false}
-  article.addEventListener('wheel',stop,{once:true})
-  article.addEventListener('touchmove',stop,{once:true})
-  let next=performance.now()+timing.panel
-  for(const {node,delay,typing} of steps) {
-    if(!reduced) {
-      const wait=next-performance.now()
-      if(wait>0) await new Promise(resolve=>setTimeout(resolve,wait))
-      next=Math.max(next,performance.now()-timing.character)+delay
-    }
-    node.classList.remove('waiting')
-    if(typing && !reduced) onKey()
-    if(follow && node!==button && article.scrollHeight>article.clientHeight){
-      const delta=node.getBoundingClientRect().bottom-article.getBoundingClientRect().bottom
-      if(delta>0) article.scrollTop+=Math.ceil(delta)+3
-    }
-  }
-  button.disabled=false
 }

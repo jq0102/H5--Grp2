@@ -10,3 +10,41 @@ body:not([data-phase=bridge]) #grain {display:none}
 }
 #mount img {position:absolute;height:auto;pointer-events:none}
 body[data-phase=loading] #room {visibility:hidden}
+
+/* Keep the final panel dimensions available to layout() while it is invisible. */
+body:is([data-phase=loading],[data-phase=rolled],[data-phase=unrolling],[data-phase=observing]) section {
+  visibility:hidden; pointer-events:none;
+}
+.roller {
+  position:absolute;top:0;height:100%;overflow:hidden;z-index:3;pointer-events:none;
+  filter:drop-shadow(0 6px 7px rgb(51 26 4 / calc(.32 * var(--strength))));
+}
+.roller::after {
+  content:"";position:absolute;inset:6% 20%;z-index:4;opacity:var(--strength);
+  background:radial-gradient(ellipse 22% 92% at var(--gleam) 50%,#fff1c37d,transparent);
+}
+#unroll {
+  all:unset;position:absolute;transform:translateX(-50%);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  --halo:clamp(36px,6.4vh,85px);--gap:clamp(10px,1.8vh,26px);
+}
+#unroll::after {content:none}
+#unroll span,#unroll i {position:absolute;left:50%;transform:translateX(-50%)}
+#unroll span {
+  bottom:calc(100% + var(--halo) + 2 * var(--gap));white-space:nowrap;
+  color:#fff5d9;font:600 clamp(17px,2.7vh,36px)/1.5 var(--serif);letter-spacing:.12em;
+  text-shadow:0 0 2px #361902,0 1px 3px #361902,0 2px 7px #321200,0 0 14px #ffd276;
+}
+#unroll i {
+  bottom:calc(100% + var(--gap));width:var(--halo);height:var(--halo);
+  border:2px solid #ffefb1;border-radius:50%;box-sizing:border-box;
+  background:radial-gradient(#fff9c974, #ffce5c24 54%, #ffcf617a);
+  box-shadow:0 0 6px #fff7cb,0 0 24px #ffbf37,inset 0 0 12px #fff2ae;
+  animation:breathe 2.9s ease-in-out infinite;transition:filter .3s;
+}
+#unroll:is(:hover,:focus-visible) i {filter:brightness(1.25) drop-shadow(0 0 8px #ffdb76)}
+@keyframes breathe {
+  0%,100% {opacity:.76;transform:translateX(-50%) scale(.95)}
+  50% {opacity:1;transform:translateX(-50%) scale(1.055)}
+}
+@media(prefers-reduced-motion:reduce){#unroll i {animation:none}}
