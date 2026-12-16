@@ -23,10 +23,8 @@ function region(town,image,outline){
   return {layer,path}
 }
 
-export function explore(town,image,reduced,outline){
+export function explore(town,image,reduced,outline,onBridgeTap){
   const {layer,path}=region(town,image,outline)
-  let discover
-  const found=new Promise(resolve=>{discover=resolve})
   const bar=document.createElement('input')
   bar.type='range'
   bar.id='panorama-position'
@@ -94,7 +92,7 @@ export function explore(town,image,reduced,outline){
     const tapped=hit && !sliding && withinTap(e) && document.elementFromPoint(e.clientX,e.clientY)===path
     drag=null
     path.classList.remove('pressed')
-    if(tapped) discover()
+    if(tapped) onBridgeTap()
     if(!sliding) return
     if(reduced() || e.timeStamp-time>90 || Math.abs(speed)<.03) return
     const start=performance.now(),origin=offset
@@ -111,7 +109,6 @@ export function explore(town,image,reduced,outline){
   const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel}
   for(const [name,fn] of Object.entries(events)) town.addEventListener(name,fn)
   return {
-    found,
     lock(){
       locked=true
       stop()

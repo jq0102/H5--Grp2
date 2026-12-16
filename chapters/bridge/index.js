@@ -1,4 +1,4 @@
-import {explore} from './panorama.js'
+import {explore} from './panorama.js?v=bridge-tap-1'
 export const arrival={
   panorama:'chapters/bridge/assets/panorama.png',
   near:'chapters/bridge/assets/riverside.png',
@@ -28,7 +28,7 @@ function scrollCursor(town,scroll){
   town.style.setProperty('--scroll-cursor','url("'+tile.toDataURL()+'") '+Math.floor(tile.width/2)+' 11, auto')
 }
 
-async function story(typing,timing,reduced){
+async function story(typing,timing,reduced,ready){
   const panel=document.createElement('section')
   panel.id='arrival'
   panel.setAttribute('role','dialog')
@@ -78,6 +78,7 @@ async function story(typing,timing,reduced){
     typing.stop()
   }
   panel.removeEventListener('click',complete)
+  ready()
   next.disabled=false
   next.className=''
   await new Promise(resolve=>next.addEventListener('click',resolve,{once:true}))
@@ -87,7 +88,7 @@ async function story(typing,timing,reduced){
   panel.remove()
 }
 
-async function findBridge(view,reduced){
+function showClue(reduced){
   const hint=document.createElement('aside')
   hint.id='explore-clue'
   for(const line of arrival.clue){
@@ -99,23 +100,42 @@ async function findBridge(view,reduced){
     document.body.append(hint)
     if(!reduced()) hint.animate([{opacity:0},{opacity:1}],{duration:550,easing:'ease-in-out'})
   },arrival.observe)
-  await view.found
-  clearTimeout(timer)
-  view.lock()
-  if(hint.isConnected && !reduced()){
-    await hint.animate([{opacity:getComputedStyle(hint).opacity},{opacity:0}],
-      {duration:420,easing:'ease-in-out'}).finished
+  return async function dismiss(){
+    clearTimeout(timer)
+    if(hint.isConnected && !reduced()){
+      await hint.animate([{opacity:getComputedStyle(hint).opacity},{opacity:0}],
+        {duration:420,easing:'ease-in-out'}).finished
+    }
+    hint.remove()
   }
-  hint.remove()
 }
 
 export async function enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll}){
+  const states=['EXPLORING','NARRATING','READY_TO_CONTINUE','BRIDGE_CLOSEUP']
+  let step=0
+  function advance(next){
+    if(states[step+1]!==next) throw new Error('Invalid bridge transition: '+next)
+    town.dataset.state=states[++step]
+  }
+  town.dataset.state=states[step]
+  panorama.hidden=false
+  near.hidden=true
   document.body.dataset.chapter='bridge'
   town.setAttribute('aria-label','金泽古镇全景')
   scrollCursor(town,scroll)
-  const view=explore(town,panorama,reduced,arrival.outline)
-  await findBridge(view,reduced)
-  await story(typing,timing,reduced)
+  const dismiss=showClue(reduced)
+  // Only a verified tap can resolve this gate. Missing callbacks never advance it.
+  let view
+  await new Promise(resolve=>{
+    view=explore(town,panorama,reduced,arrival.outline,()=>{
+      if(states[step]!=='EXPLORING') return
+      advance('NARRATING')
+      view.lock()
+      resolve()
+    })
+  })
+  await dismiss()
+  await story(typing,timing,reduced,()=>advance('READY_TO_CONTINUE'))
   const target=view.dispose()
   phase('approach')
   near.hidden=false
@@ -134,5 +154,6 @@ export async function enterBridge({town,panorama,near,typing,timing,reduced,phas
   }
   panorama.hidden=true
   town.setAttribute('aria-label','金泽古镇桥边')
+  advance('BRIDGE_CLOSEUP')
   phase('near')
 }

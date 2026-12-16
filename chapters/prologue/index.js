@@ -1,4 +1,4 @@
-import {arrival,enterBridge} from '../bridge/index.js'
+import {arrival,enterBridge} from '../bridge/index.js?v=bridge-tap-1'
 import {createTyping} from './typing.js'
 import {prepareScroll} from './opening.js'
 import {narrate} from './guide.js'
