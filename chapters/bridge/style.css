@@ -11,7 +11,7 @@
 }
 [data-chapter=bridge] #arrival:has(button:disabled) {cursor:pointer}
 @media (hover:hover) and (pointer:fine) {
-  [data-chapter=bridge] #town {cursor:var(--scroll-cursor,auto)}
+  [data-chapter=bridge] #town .explore-layer path {cursor:var(--scroll-cursor,auto)}
   [data-chapter=bridge] #town :is(button,a) {cursor:pointer}
 }
 [data-chapter=bridge] #town {touch-action:none}
@@ -40,3 +40,24 @@
   border-radius:6px;box-shadow:0 1px 4px #51341188
 }
 [data-chapter=bridge] #panorama-position:disabled {opacity:.52;cursor:default}
+[data-chapter=bridge] .explore-layer {
+  position:absolute;left:0;pointer-events:none;fill:#fff3c4;
+}
+[data-chapter=bridge] .explore-layer path {
+  pointer-events:fill;fill-opacity:0;transition:fill-opacity .18s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  [data-chapter=bridge] .explore-layer path:hover {fill-opacity:.19}
+}
+[data-chapter=bridge] .explore-layer path.pressed {fill-opacity:.32;transition:none}
+[data-chapter=bridge] #explore-clue {
+  position:fixed;top:max(4vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  pointer-events:none;text-align:center;white-space:nowrap;font-size:min(4vw,calc(var(--size) + 1px));
+  padding:.85em 1.65em;line-height:1.65;color:var(--text);
+  background:rgb(255 246 222 / 84%);
+  outline:1px solid #ad8a5866;outline-offset:-.32em;box-shadow:0 3px 15px #49321924;
+}
+[data-chapter=bridge] #explore-clue p:last-child {margin-top:.4em;font-size:.82em;color:#785233}
+[data-chapter=bridge] #explore-clue::before {
+  content:"";position:absolute;inset:0;background:var(--grain);opacity:.08;mix-blend-mode:multiply
+}

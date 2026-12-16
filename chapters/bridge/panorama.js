@@ -6,10 +6,27 @@ export function framing(w,h,image){
   const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight)
   const width=image.naturalWidth*scale,height=image.naturalHeight*scale
   const limit=Math.max(0,width-w)
-  return {width,height,limit,start:clamp(width*bridgeX-w/2,limit)}
+  return {width,height,limit,start:limit*.08}
 }
 
-export function explore(town,image,reduced){
+// The SVG follows the image's rendered pixels, including both cover offsets.
+function region(town,image,outline){
+  const ns='http://www.w3.org/2000/svg'
+  const layer=document.createElementNS(ns,'svg')
+  const path=document.createElementNS(ns,'path')
+  layer.setAttribute('viewBox','0 0 '+image.naturalWidth+' '+image.naturalHeight)
+  layer.setAttribute('aria-hidden','true')
+  layer.classList.add('explore-layer')
+  path.setAttribute('d',outline)
+  layer.append(path)
+  town.append(layer)
+  return {layer,path}
+}
+
+export function explore(town,image,reduced,outline){
+  const {layer,path}=region(town,image,outline)
+  let discover
+  const found=new Promise(resolve=>{discover=resolve})
   const bar=document.createElement('input')
   bar.type='range'
   bar.id='panorama-position'
@@ -20,9 +37,11 @@ export function explore(town,image,reduced){
   function pan(value){
     offset=clamp(value,limit)
     image.style.objectPosition=(limit ? offset/limit*100 : 50)+'% 50%'
+    layer.style.transform='translateX('+(-offset)+'px)'
     bar.value=offset
   }
   function stop(){
+    path.classList.remove('pressed')
     cancelAnimationFrame(frame)
     if(drag) town.releasePointerCapture(drag.id)
     drag=null
@@ -31,6 +50,9 @@ export function explore(town,image,reduced){
     stop()
     const crop=framing(town.clientWidth,town.clientHeight,image)
     const progress=limit ? offset/limit : null
+    layer.style.width=crop.width+'px'
+    layer.style.height=crop.height+'px'
+    layer.style.top=(town.clientHeight-crop.height)/2+'px'
     limit=crop.limit
     bar.max=limit
     bar.hidden=limit<1
@@ -45,13 +67,20 @@ export function explore(town,image,reduced){
     pan(Number(bar.value))
   }
   function down(e){
-    if(locked || !limit || !e.isPrimary || e.button!==0 || drag) return
+    if(locked || !e.isPrimary || e.button!==0 || drag) return
     stop()
     town.setPointerCapture(e.pointerId)
-    drag={id:e.pointerId,x:e.clientX,time:e.timeStamp,speed:0}
+    if(e.target===path) path.classList.add('pressed')
+    drag={hit:e.target===path,originX:e.clientX,originY:e.clientY,id:e.pointerId,x:e.clientX,time:e.timeStamp,speed:0}
+  }
+  function withinTap(e){
+    return Math.hypot(e.clientX-drag.originX,e.clientY-drag.originY)<=7
   }
   function move(e){
     if(drag?.id!==e.pointerId) return
+    if(!drag.sliding && withinTap(e)) return
+    drag.sliding=true
+    path.classList.remove('pressed')
     moved=true
     const delta=drag.x-e.clientX
     drag.speed=clamp(Math.abs(delta)/Math.max(8,e.timeStamp-drag.time),1.5)*Math.sign(delta)
@@ -61,8 +90,12 @@ export function explore(town,image,reduced){
   }
   function up(e){
     if(drag?.id!==e.pointerId) return
-    const {speed,time}=drag
+    const {speed,time,hit,sliding}=drag
+    const tapped=hit && !sliding && withinTap(e) && document.elementFromPoint(e.clientX,e.clientY)===path
     drag=null
+    path.classList.remove('pressed')
+    if(tapped) discover()
+    if(!sliding) return
     if(reduced() || e.timeStamp-time>90 || Math.abs(speed)<.03) return
     const start=performance.now(),origin=offset
     function glide(now){
@@ -78,9 +111,11 @@ export function explore(town,image,reduced){
   const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel}
   for(const [name,fn] of Object.entries(events)) town.addEventListener(name,fn)
   return {
+    found,
     lock(){
       locked=true
       stop()
+      layer.remove()
       bar.disabled=true
       for(const [name,fn] of Object.entries(events)) town.removeEventListener(name,fn)
     },
@@ -88,7 +123,7 @@ export function explore(town,image,reduced){
       observer.disconnect()
       bar.remove()
       const crop=framing(town.clientWidth,town.clientHeight,image)
-      return (crop.limit ? crop.start/crop.limit*100 : 50)+'% 50%'
+      return (crop.limit ? clamp(crop.width*bridgeX-town.clientWidth/2,crop.limit)/crop.limit*100 : 50)+'% 50%'
     }
   }
 }
