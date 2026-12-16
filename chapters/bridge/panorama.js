@@ -120,7 +120,7 @@ export function explore(town,image,reduced,outline,onBridgeTap){
       observer.disconnect()
       bar.remove()
       const crop=framing(town.clientWidth,town.clientHeight,image)
-      return (crop.limit ? clamp(crop.width*bridgeX-town.clientWidth/2,crop.limit)/crop.limit*100 : 50)+'% 50%'
+      return {x:crop.width*bridgeX-offset,y:town.clientHeight/2+crop.height*.18}
     }
   }
 }

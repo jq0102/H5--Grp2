@@ -1,3 +1,4 @@
+import {approach,observe,loadBrush} from './closeup.js'
 import {explore} from './panorama.js?v=bridge-tap-1'
 export const arrival={
   panorama:'chapters/bridge/assets/panorama.png',
@@ -123,6 +124,7 @@ export async function enterBridge({town,panorama,near,typing,timing,reduced,phas
   document.body.dataset.chapter='bridge'
   town.setAttribute('aria-label','金泽古镇全景')
   scrollCursor(town,scroll)
+  const brush=loadBrush()
   const dismiss=showClue(reduced)
   // Only a verified tap can resolve this gate. Missing callbacks never advance it.
   let view
@@ -138,22 +140,10 @@ export async function enterBridge({town,panorama,near,typing,timing,reduced,phas
   await story(typing,timing,reduced,()=>advance('READY_TO_CONTINUE'))
   const target=view.dispose()
   phase('approach')
-  near.hidden=false
-  if(!reduced()){
-    const options={duration:arrival.approach,easing:'cubic-bezier(.42,0,.24,1)',fill:'both'}
-    const far=panorama.animate([
-      {transform:'none',objectPosition:panorama.style.objectPosition},
-      {transform:'translateY(-16%) scale(1.48)',objectPosition:target}
-    ],options)
-    const close=near.animate([{opacity:0,transform:'translateY(2%) scale(1.08)'},
-      {opacity:0,offset:.18},{opacity:1,offset:.85},{opacity:1,transform:'none'}],options)
-    await Promise.all([far.finished,close.finished])
-    panorama.hidden=true
-    far.cancel()
-    close.cancel()
-  }
-  panorama.hidden=true
+  const scene=await approach(town,panorama,near,target,reduced()?0:arrival.approach)
   town.setAttribute('aria-label','金泽古镇桥边')
   advance('BRIDGE_CLOSEUP')
   phase('near')
+  await new Promise(resolve=>setTimeout(resolve,400))
+  observe(town,scene,brush,reduced)
 }

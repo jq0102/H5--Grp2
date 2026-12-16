@@ -17,7 +17,7 @@
 [data-chapter=bridge] #town {touch-action:none}
 [data-chapter=bridge] #town img:first-child {object-fit:cover}
 [data-chapter=bridge] #town img:last-child {background:#efe5cb}
-[data-chapter=bridge] #panorama-position {
+[data-chapter=bridge] :is(#panorama-position,#near-position) {
   position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));
   transform:translateX(-50%);width:min(40vw,460px);height:44px;margin:0;
   appearance:none;-webkit-appearance:none;background:transparent;
@@ -25,21 +25,21 @@
   --rail:rgba(255,243,208,.8);
   --gold:linear-gradient(#dcb477,#ae793c);
 }
-#panorama-position::-webkit-slider-runnable-track {
+:is(#panorama-position,#near-position)::-webkit-slider-runnable-track {
   height:4px;border-radius:4px;background:var(--rail);box-shadow:0 1px 4px #51341188
 }
-#panorama-position::-moz-range-track {
+:is(#panorama-position,#near-position)::-moz-range-track {
   height:4px;border-radius:4px;background:var(--rail);box-shadow:0 1px 4px #51341188
 }
-#panorama-position::-webkit-slider-thumb {
+:is(#panorama-position,#near-position)::-webkit-slider-thumb {
   -webkit-appearance:none;width:48px;height:10px;margin-top:-3px;
   background:var(--gold);border:1px solid #ffe7b2;border-radius:6px;box-shadow:0 1px 4px #51341188
 }
-#panorama-position::-moz-range-thumb {
+:is(#panorama-position,#near-position)::-moz-range-thumb {
   width:48px;height:10px;background:var(--gold);border:1px solid #ffe7b2;
   border-radius:6px;box-shadow:0 1px 4px #51341188
 }
-[data-chapter=bridge] #panorama-position:disabled {opacity:.52;cursor:default}
+[data-chapter=bridge] :is(#panorama-position,#near-position):disabled {opacity:.52;cursor:default}
 [data-chapter=bridge] .explore-layer {
   position:absolute;left:0;pointer-events:none;fill:#fff3c4;
 }
@@ -60,4 +60,58 @@
 [data-chapter=bridge] #explore-clue p:last-child {margin-top:.4em;font-size:.82em;color:#785233}
 [data-chapter=bridge] #explore-clue::before {
   content:"";position:absolute;inset:0;background:var(--grain);opacity:.08;mix-blend-mode:multiply
+}
+
+[data-chapter=bridge] #riverside {
+  position:absolute;top:50%;left:calc(var(--position)*100%);
+  transform:translate(calc(var(--position)*-100%),-50%);
+  width:max(100vw,296.551725vh);width:max(100vw,296.551725dvh);
+  aspect-ratio:2752/928;pointer-events:none
+}
+[data-chapter=bridge] #riverside svg {position:absolute;inset:0;width:100%;height:100%}
+[data-chapter=bridge] #riverside svg path {fill:transparent}
+[data-chapter=bridge] #riverside svg .seen {
+  stroke:#ffe6a3aa;stroke-width:.85;fill:#ffdb7515;
+  filter:drop-shadow(0 0 3px #ffcd63);animation:recognize 1.6s ease-out
+}
+[data-chapter=bridge] #riverside #detail-bridge.seen {
+  stroke:#47362877;fill:#42332409;filter:none
+}
+[data-chapter=bridge] #riverside #detail-sketch.seen {stroke:#ffd67ba8;stroke-width:1.2}
+[data-chapter=bridge] #riverside .trace {
+  stroke:#302720;stroke-width:2.4;stroke-linecap:round;filter:blur(.45px)
+}
+[data-chapter=bridge] #riverside.simmer::after {
+  content:"";position:absolute;left:30%;top:52%;width:4%;height:23%;
+  background:radial-gradient(ellipse,#fff9e9ae,transparent 70%);
+  animation:steam-rise 2.8s ease-in-out infinite
+}
+[data-chapter=bridge] #compare-hint,[data-chapter=bridge] .observation-note {
+  position:absolute;pointer-events:none;text-align:center;line-height:1.65;
+  padding:.65em 1.45em;background:rgb(255 246 222 / 88%);color:var(--text);
+  outline:1px solid #ad8a5866;outline-offset:-.29em;box-shadow:0 3px 15px #49321924;
+  white-space:pre;transform:translate(-50%,-50%);animation:ink-note .85s ease-out
+}
+[data-chapter=bridge] #compare-hint::before,[data-chapter=bridge] .observation-note::before {
+  content:"";position:absolute;inset:0;background:var(--grain);opacity:.08;mix-blend-mode:multiply
+}
+[data-chapter=bridge] #compare-hint {
+  position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);font-size:min(3.5vw,calc(var(--size) + 1px));transition:opacity .85s
+}
+[data-chapter=bridge] #compare-hint span {margin-left:1em;color:#865434;font-size:.92em}
+[data-chapter=bridge] #compare-hint.finished {opacity:0}
+[data-chapter=bridge] .observation-note {font-size:clamp(13px,2.14vh,28px)}
+@media (hover:hover) and (pointer:fine){
+  [data-chapter=bridge][data-phase=near] #town {cursor:var(--brush,auto)}
+}
+@keyframes ink-note {from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
+@keyframes recognize {0%{opacity:0}40%{stroke:#fff3b4;fill:#ffdc744d}100%{opacity:1}}
+@keyframes steam-rise {
+  0%,100%{opacity:.12;transform:translateY(0)}
+  50%{opacity:.72;transform:translate(8%,-22%)}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-chapter=bridge] #compare-hint,[data-chapter=bridge] .observation-note,
+  [data-chapter=bridge] #riverside.simmer::after,[data-chapter=bridge] #riverside svg .seen {animation:none}
 }
