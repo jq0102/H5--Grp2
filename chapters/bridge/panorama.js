@@ -23,7 +23,7 @@ function region(town,image,outline){
   return {layer,path}
 }
 
-export function explore(town,image,reduced,outline,onBridgeTap){
+export function explore(town,image,reduced,outline,onBridgeTap,snapshot={}){
   const {layer,path}=region(town,image,outline)
   const bar=document.createElement('input')
   bar.type='range'
@@ -37,6 +37,7 @@ export function explore(town,image,reduced,outline,onBridgeTap){
     image.style.objectPosition=(limit ? offset/limit*100 : 50)+'% 50%'
     layer.style.transform='translateX('+(-offset)+'px)'
     bar.value=offset
+    if(limit) snapshot.progress=offset/limit
   }
   function stop(){
     path.classList.remove('pressed')
@@ -54,7 +55,7 @@ export function explore(town,image,reduced,outline,onBridgeTap){
     limit=crop.limit
     bar.max=limit
     bar.hidden=limit<1
-    pan(moved && progress!==null ? progress*limit : crop.start)
+    pan(moved && progress!==null ? progress*limit : (snapshot.progress??.08)*limit)
   }
   resize()
   const observer=new ResizeObserver(resize)

@@ -17,3 +17,11 @@ main 禁用默认触屏平移。Pointer Events 捕获主指针，记录按下目
 app.js 只创建一次 createMemory。按 rules 顺序检查下一项的 when(event)，成功才推进。测试按钮发送 test，章节也可通过 trigger 发送独立事件。每项 mask 使用 CSS 渐变或 url 引用透明蒙版，duration 单位为毫秒。前两层累计显示，最后一层 mask 为 none，确保全卷补齐。当前渐变不代表正式划区。
 
 切章时替换场景节点，按当前进度即时还原显色，再淡入。减少动态效果偏好下跳过动画。进度只在本页内保留，重置或重新加载后回到白描。章节逻辑不要重建全局状态。
+
+## 正式入口的返回与测试跳转
+
+`core/navigation.js` 的 `navigation(labels, render, stopAudio)` 管理当前页面的节点历史。新增章节时在入口登记测试菜单名称及渲染分支，用 `nav.checkpoint(name, data)` 保存新节点，位置变化写入 `nav.node.data`。仅保存场景数据，避免保存 DOM 或重复发放印章。返回或跳转会停止打字声并取消旧场景。计时使用 `nav.later`，监听、音频和节点清理由 `nav.cleanup` 注册，异步渲染前检查 `nav.signal.aborted`。
+
+默认隐藏测试菜单。地址加 `?dev=1` 或 `#dev` 可直接选择场景。测试跳转清空旧路径，返回起点为序章。历史仅保留到页面刷新。
+
+桥边仅用底栏移动画面。画面内滑动依次完成画稿描摹、观察实桥和寻找两处遗漏。局部进度独立于印章。古书返回后停在 2/2，可手动重开。翻书音效预留 `observation-sound` 事件（detail 为 `page-turn`），书下按钮发送 `next-section` 事件（detail 为 `bridge-map`），待下一小节接入。

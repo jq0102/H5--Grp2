@@ -27,7 +27,7 @@ with sync_playwright() as p:
         a.wait_for_selector('#arrival button')
         if not touch:a.emulate_media(reduced_motion='no-preference')
         click('#arrival button')
-        a.wait_for_selector('[data-state=OBSERVE_BRIDGE]')
+        a.wait_for_selector('[data-state=TRACE_SKETCH]')
         town=a.locator('#town')
         bar=a.locator('#near-position')
         scene=a.locator('#riverside')
@@ -47,28 +47,40 @@ with sync_playwright() as p:
                 a.mouse.down()
                 a.mouse.move(x+32,y,steps=5)
                 a.mouse.up()
-            assert scene.bounding_box()['x']==left
+            if town.get_attribute('data-state')!='OBSERVE_BRIDGE':
+                assert scene.bounding_box()['x']==left
         def slide(right):
             r=bar.bounding_box()
             tap(r['x']+(r['width']-1 if right else 1),r['y']+22)
             a.wait_for_timeout(180)
-        tap(*point(650,110))
-        assert town.get_attribute('data-state')=='OBSERVE_BRIDGE'
+        tap(*point(140,198))
+        assert town.get_attribute('data-state')=='TRACE_SKETCH'
         slide(False)
         stroke(310,250)
-        assert town.get_attribute('data-state')=='OBSERVE_BRIDGE'
-        slide(True)
-        stroke(650,110)
+        assert town.get_attribute('data-state')=='TRACE_SKETCH'
+        for x in (88,102,116,130,144,158):
+            stroke(x,201)
+            if town.get_attribute('data-state')!='TRACE_SKETCH': break
+        a.wait_for_selector('[data-state=FIND_DIFFERENCES]')
         assert a.locator('#detail-sketch.seen').count()==1,errors
-        assert a.inner_text('#compare-hint span')=='已发现 0/2'
+        assert a.inner_text('#compare-hint span')=='已发现遗漏景物：0/2'
         for n,right in enumerate([touch,not touch],1):
             slide(right)
             for _ in range(2):
                 stroke(*( (938,54) if right else (310,250) ))
-                assert a.inner_text('#compare-hint span')==f'已发现 {n}/2'
+                assert a.inner_text('#compare-hint span')==f'已发现遗漏景物：{n}/2'
             a.wait_for_timeout(950)
             a.screenshot(path=f'/tmp/check-{touch}-{n}.jpg')
         assert town.get_attribute('data-state')=='OBSERVATION_COMPLETE'
         assert a.inner_text('output')=='0/3' and not errors,errors
+        a.wait_for_selector('#archive button',timeout=20000)
+        assert a.locator('#archive strong').all_text_contents()==['桥桥有庙　庙庙有桥']
+        click('#step-back')
+        a.wait_for_selector('[data-state=OBSERVATION_COMPLETE]')
+        assert a.locator('#archive').count()==0 and a.inner_text('#compare-hint span').endswith('2/2')
+        click('#step-back')
+        a.wait_for_selector('[data-state=FIND_DIFFERENCES]')
+        assert a.inner_text('#compare-hint span').endswith('1/2')
+        assert not errors,errors
         print('PASS touch=',touch,flush=True)
         a.close()

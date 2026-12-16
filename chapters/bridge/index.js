@@ -29,7 +29,7 @@ function scrollCursor(town,scroll){
   town.style.setProperty('--scroll-cursor','url("'+tile.toDataURL()+'") '+Math.floor(tile.width/2)+' 11, auto')
 }
 
-async function story(typing,timing,reduced,ready){
+async function story(typing,timing,reduced,ready,nav){
   const panel=document.createElement('section')
   panel.id='arrival'
   panel.setAttribute('role','dialog')
@@ -52,6 +52,7 @@ async function story(typing,timing,reduced,ready){
   panel.append(next)
   document.body.append(panel)
   const fit=()=>panel.style.setProperty('--panel-scale',Math.min(1,innerWidth*.94/panel.offsetWidth,innerHeight*.7/panel.offsetHeight))
+  nav.cleanup(()=>{panel.remove();window.removeEventListener("resize",fit)})
   fit()
   window.addEventListener('resize',fit)
   let skip=reduced(),resume,timer
@@ -70,12 +71,14 @@ async function story(typing,timing,reduced,ready){
   for(const [index,row] of rows.entries()){
     if(index && !skip) await pause(arrival.pause)
     for(const span of row){
+      if(nav.signal.aborted) return
       span.className=''
       if(!skip){
         typing.key(span.textContent)
         await pause(timing.character)
       }
     }
+    if(nav.signal.aborted) return
     typing.stop()
   }
   panel.removeEventListener('click',complete)
@@ -111,39 +114,45 @@ function showClue(reduced){
   }
 }
 
-export async function enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll}){
-  const states=['EXPLORING','NARRATING','READY_TO_CONTINUE','BRIDGE_CLOSEUP']
-  let step=0
-  function advance(next){
-    if(states[step+1]!==next) throw new Error('Invalid bridge transition: '+next)
-    town.dataset.state=states[++step]
-  }
-  town.dataset.state=states[step]
-  panorama.hidden=false
-  near.hidden=true
+export async function enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll,nav}){
+  const {signal,cleanup,node,checkpoint}=nav
   document.body.dataset.chapter='bridge'
-  town.setAttribute('aria-label','金泽古镇全景')
-  scrollCursor(town,scroll)
   const brush=loadBrush()
-  const dismiss=showClue(reduced)
-  // Only a verified tap can resolve this gate. Missing callbacks never advance it.
-  let view
-  await new Promise(resolve=>{
-    view=explore(town,panorama,reduced,arrival.outline,()=>{
-      if(states[step]!=='EXPLORING') return
-      advance('NARRATING')
+  let target
+  if(['panorama','story'].includes(node.name)){
+    town.dataset.state='EXPLORING'
+    town.setAttribute('aria-label','金泽古镇全景')
+    scrollCursor(town,scroll)
+    const restoring=node.name==='story'
+    const dismiss=restoring ? null : showClue(reduced)
+    const view=explore(town,panorama,reduced,arrival.outline,found,node.data)
+    cleanup(()=>{view.lock();view.dispose();dismiss?.()})
+    let proceed
+    function found(){
+      if(town.dataset.state!=='EXPLORING' || signal.aborted)return
+      town.dataset.state='NARRATING'
       view.lock()
-      resolve()
+      if(!restoring) checkpoint('story',{...node.data})
+      proceed()
+    }
+    await new Promise(resolve=>{
+      proceed=resolve
+      if(restoring)found()
     })
-  })
-  await dismiss()
-  await story(typing,timing,reduced,()=>advance('READY_TO_CONTINUE'))
-  const target=view.dispose()
+    await dismiss?.()
+    if(signal.aborted)return
+    await story(typing,timing,()=>restoring||reduced(),()=>{
+      town.dataset.state='READY_TO_CONTINUE'
+    },nav)
+    if(signal.aborted)return
+    target=view.dispose()
+    checkpoint('board')
+  }
   phase('approach')
-  const scene=await approach(town,panorama,near,target,reduced()?0:arrival.approach)
+  const scene=await approach(town,panorama,near,target,target&&!reduced()?arrival.approach:0)
+  if(signal.aborted)return
   town.setAttribute('aria-label','金泽古镇桥边')
-  advance('BRIDGE_CLOSEUP')
+  town.dataset.state='BRIDGE_CLOSEUP'
   phase('near')
-  await new Promise(resolve=>setTimeout(resolve,400))
-  observe(town,scene,brush,reduced)
+  observe(town,scene,brush,reduced,nav,typing,timing)
 }

@@ -71,7 +71,7 @@ with sync_playwright() as p:
     assert town.get_attribute('data-state')=='READY_TO_CONTINUE'
     print('7 PASS narration')
     page.click('#arrival button')
-    page.wait_for_selector('[data-state=OBSERVE_BRIDGE]')
+    page.wait_for_selector('[data-state=TRACE_SKETCH]')
     assert page.is_visible('#riverside img') and not bar.count()
     assert not errors,errors
     print('8 PASS closeup')

@@ -1,3 +1,5 @@
+import {openBook} from './book.js'
+import {highlight,brushSound} from './brush.js'
 // Coordinates are fractions of the source width, expressed in thousandths.
 // The painting already contains the sketch, shop and pan.
 const details={
@@ -7,7 +9,7 @@ const details={
   },
   sketch:{path:'M35 219 C68 204 103 182 144 182 Q190 182 242 210 L252 276 L211 275 L197 266 C196 190 123 183 118 266 L93 277 L42 276Z'},
   shop:{
-    path:'M238 137 L298 137 Q288 98 316 102 Q342 98 344 139 L417 145 L401 166 L390 286 L367 299 L341 292 L338 313 L287 308 L263 292Z',
+    path:'M293 254 Q296 230 308 201 Q334 178 342 210 L347 267 Q319 290 291 266Z',
     text:'发现遗漏的生活痕迹',x:326,y:76
   },
   temple:{
@@ -53,12 +55,12 @@ export async function approach(town,far,near,focus,duration){
   const ratio=near.naturalHeight/near.naturalWidth
   const width=Math.max(town.clientWidth,town.clientHeight/ratio)
   const height=width*ratio
-  const offset=Math.max(0,Math.min(width-town.clientWidth,width*.65-town.clientWidth*.61))
+  const offset=0
   const progress=width>town.clientWidth?offset/(width-town.clientWidth):.5
   scene.style.setProperty('--position',progress)
   if(duration){
     // Keep the selected arch anchored, then carry its centre to the near arch.
-    const x=width*.65-offset,y=town.clientHeight/2-height*.08
+    const x=town.clientWidth*.7,y=town.clientHeight/2-height*.08
     const zoom=3.2
     const dx=Math.min(0,Math.max(town.clientWidth*(1-zoom),x-focus.x*zoom))
     const dy=Math.min(0,Math.max(town.clientHeight*(1-zoom),y-focus.y*zoom))
@@ -81,7 +83,7 @@ function cue(town,name){
   town.dispatchEvent(new CustomEvent('observation-sound',{detail:name,bubbles:true}))
 }
 
-export function observe(town,scene,brush,reduced){
+export function observe(town,scene,brush,reduced,nav,typing,timing){
   const art=scene.querySelector('img')
   const height=1000*art.naturalHeight/art.naturalWidth
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -106,21 +108,30 @@ export function observe(town,scene,brush,reduced){
   const hint=document.createElement('aside')
   hint.id='compare-hint'
   hint.setAttribute('aria-live','polite')
-  hint.textContent='对照你的画稿，仔细看看眼前的景象。'
+  const {cleanup,later,node,checkpoint}=nav
+  const rustle=brushSound(nav)
+  const snapshot=node.data
+  bar.value=snapshot.position??(node.name==='search'?.4:0)
+  scene.style.setProperty('--position',bar.value)
+  cleanup(()=>{bar.remove();hint.remove()})
   document.body.append(bar,hint)
   let stroke
   function fit(){
     end()
     bar.hidden=scene.offsetWidth<=town.clientWidth
   }
-  new ResizeObserver(fit).observe(town)
+  const watcher=new ResizeObserver(fit)
+  watcher.observe(town)
+  cleanup(()=>watcher.disconnect())
   bar.oninput=()=>{
     end()
+    nav.node.data.position=Number(bar.value)
     scene.style.setProperty('--position',bar.value)
   }
   brush.decode().then(()=>brushCursor(town,brush)).catch(()=>console.warn('毛笔素材加载失败'))
   cue(town,'water')
-  const found=new Set()
+  const found=new Set(snapshot.found||[])
+  let traced=snapshot.traced||0
   const count=document.createElement('span')
   function message(id){
     const {x,y,text}=details[id]
@@ -130,29 +141,95 @@ export function observe(town,scene,brush,reduced){
     note.style.top=y/height*100+'%'
     note.textContent=text
     scene.append(note)
-    if(id!=='temple') setTimeout(()=>note.remove(),5200)
+    if(id!=='temple') later(()=>note.remove(),5200)
+  }
+  function position(){
+    return {position:Number(bar.value),found:[...found]}
+  }
+  function book(){
+    end()
+    bar.disabled=true
+    town.dataset.state='BOOK'
+    town.style.cursor='auto'
+    hint.hidden=true
+    openBook(nav,typing,timing,reduced)
+  }
+  function search(){
+    town.dataset.state='FIND_DIFFERENCES'
+    highlight(shapes.sketch,'seen')
+    for(const id of ['shop','temple'])highlight(shapes[id],found.has(id)?'seen':'seeking')
+    scene.classList.toggle('simmer',!found.has('shop'))
+    hint.textContent='再仔细看看眼前的景象，找出那些尚未被画进画稿的事物，并用毛笔描摹它们。'
+    count.textContent='已发现遗漏景物：'+found.size+'/2'
+    hint.append(count)
+  }
+  function review(){
+    town.dataset.state='OBSERVE_BRIDGE'
+    highlight(shapes.sketch,'seen')
+    hint.textContent=''
+    hint.hidden=true
+    bar.disabled=true
+    const from=Number(bar.value)
+    const distance=scene.clientWidth-town.clientWidth
+    const target=distance>0?Math.min(1,Math.max(0,(.65*scene.clientWidth-town.clientWidth/2)/distance)):0
+    const start=performance.now()
+    function focus(now){
+      if(nav.signal.aborted)return
+      const t=reduced()?1:Math.min(1,Math.max(0,(now-start)/1400))
+      bar.value=from+(target-from)*(.5-.5*Math.cos(Math.PI*t))
+      scene.style.setProperty('--position',bar.value)
+      if(t<1)return requestAnimationFrame(focus)
+      message('bridge')
+      later(()=>{
+        hint.hidden=false
+        bar.disabled=false
+        checkpoint('search',position())
+        search()
+      },3600)
+    }
+    requestAnimationFrame(focus)
   }
   function mark(id){
-    shapes[id].classList.add('seen')
-    message(id)
     cue(town,'confirm')
-    if(id==='bridge'){
-      shapes.sketch.classList.add('seen')
-      town.dataset.state='FIND_DIFFERENCES'
-      hint.textContent='找找看，眼前还有哪些没有被画进画稿的景物？'
-      hint.append(count)
-    }else{
-      found.add(id)
-      if(id==='shop') scene.classList.add('simmer')
+    if(id==='sketch'){
+      checkpoint('review',position())
+      review()
+      return
     }
-    count.textContent='已发现 '+found.size+'/2'
+    found.add(id)
+    checkpoint(found.size===2?'complete':'search',position())
+    message(id)
+    search()
     if(found.size===2){
       town.dataset.state='OBSERVATION_COMPLETE'
-      setTimeout(()=>{
-        hint.classList.add('finished')
-        town.dispatchEvent(new CustomEvent('observation-complete',{bubbles:true}))
-      },4200)
+      later(()=>hint.classList.add('finished'),3100)
+      later(()=>{
+        checkpoint('book',position())
+        book()
+      },4000)
     }
+  }
+  if(node.name==='book')book()
+  else if(node.name==='review')review()
+  else if(node.name==='complete'){
+    search()
+    town.dataset.state='OBSERVATION_COMPLETE'
+    const reopen=document.createElement('button')
+    reopen.textContent='翻开古书'
+    reopen.onclick=()=>{checkpoint('book',position());book()}
+    hint.replaceChildren(count,reopen)
+    message('temple')
+  }else if(node.name==='search'){
+    search()
+    if(found.has('temple'))message('temple')
+  }else{
+    town.dataset.state='TRACE_SKETCH'
+    highlight(shapes.sketch,'seeking')
+    hint.textContent='看看你的画稿，用笔描摹画中已有的景物。'
+  }
+  function targets(){
+    return town.dataset.state==='TRACE_SKETCH'?['sketch']:
+      town.dataset.state==='FIND_DIFFERENCES'?['shop','temple'].filter(id=>!found.has(id)):[]
   }
   function end(){
     if(!stroke) return
@@ -171,12 +248,16 @@ export function observe(town,scene,brush,reduced){
     return new DOMPoint((e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width)
   }
   town.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0 || stroke) return
+    if(!targets().length || !e.isPrimary || e.button!==0 || stroke) return
     town.setPointerCapture(e.pointerId)
     stroke={id:e.pointerId,last:point(e),started:false,done:false}
   }
   town.onpointermove=e=>{
-    if(stroke?.id!==e.pointerId) return
+    const cursor=point(e)
+    for(const id of targets()){
+      shapes[id].classList.toggle('warm',shapes[id].isPointInFill(cursor))
+    }
+    if(stroke?.id!==e.pointerId || stroke.done) return
     const a=stroke.last,b=point(e)
     const distance=Math.hypot(b.x-a.x,b.y-a.y)
     if(!stroke.started){
@@ -185,14 +266,21 @@ export function observe(town,scene,brush,reduced){
       cue(town,'brush-start')
     }
     stroke.last=b
+    rustle()
     draw(a,b)
     if(!distance || stroke.done || town.dataset.state==='OBSERVATION_COMPLETE') return
-    const ids=town.dataset.state==='OBSERVE_BRIDGE'?['bridge']:['shop','temple']
+    const ids=targets()
     // Sample segments as well as endpoints so fast strokes cannot miss a target.
     const steps=Math.ceil(distance/4)
     for(let i=0;i<=steps;i++){
       const p=new DOMPoint(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps)
       const hit=ids.find(id=>!found.has(id) && shapes[id].isPointInFill(p))
+      if(hit==='sketch'){
+        traced+=distance/(steps+1)
+        nav.node.data.traced=traced
+        shapes.sketch.style.strokeWidth=1.6+Math.min(1,traced/38)
+        if(traced<38)continue
+      }
       if(hit){
         stroke.done=true
         mark(hit)
@@ -203,5 +291,5 @@ export function observe(town,scene,brush,reduced){
   town.onpointerup=town.onpointercancel=town.onlostpointercapture=e=>{
     if(stroke?.id===e.pointerId) end()
   }
-  town.dataset.state='OBSERVE_BRIDGE'
+  town.onpointerleave=()=>Object.values(shapes).forEach(s=>s.classList.remove('warm'))
 }

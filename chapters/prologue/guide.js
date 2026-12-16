@@ -1,5 +1,5 @@
 // Reserve each character's final position before the panel becomes visible.
-export async function narrate(panel,button,timing,typing,reduced) {
+export async function narrate(panel,button,timing,typing,reduced,signal) {
   const pace=timing.guide
   const articles=[...panel.querySelectorAll('article')]
   for(const p of panel.querySelectorAll('p')){
@@ -28,6 +28,7 @@ export async function narrate(panel,button,timing,typing,reduced) {
     animation=node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'})
     return animation.finished
   }
+  signal.addEventListener('abort',finish,{once:true})
   document.addEventListener('click',finish,{once:true})
   if(!skip) await reveal(panel,timing.panel)
   for(const [index,article] of articles.entries()){

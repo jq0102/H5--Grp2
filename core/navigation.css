@@ -1,0 +1,8 @@
+#step-back,#jump {
+ position:fixed;top:max(14px,env(safe-area-inset-top));left:1.3vw;z-index:20;
+ color:#674726;background:#fff4dcd9;border:1px solid #ae865875;
+ font:inherit;font-size:clamp(13px,1.75vh,20px);letter-spacing:.08em;
+ padding:.44em .84em;cursor:pointer;clip-path:none;margin:0;box-shadow:0 2px 9px #51341124
+}
+#step-back:after {display:none}
+#jump {left:auto;right:1vw}

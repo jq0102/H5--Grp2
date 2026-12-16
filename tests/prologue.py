@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.wait_for_function("""()=>{const p=document.querySelector("article p");return p.querySelector("span:not(.waiting)") && !!p.querySelector(".waiting")}""",timeout=4000)
     first=page.locator('article').first.locator('p')
     assert 0<first.locator('span:not(.waiting)').count()<18
-    assert page.is_hidden('button') and page.is_disabled('button')
+    assert page.is_hidden('#guide button') and page.is_disabled('#guide button')
     assert page.is_hidden('li:first-child')
     before=page.locator('#mount').bounding_box()
     panel_box=page.locator('section').bounding_box()
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     page.wait_for_selector('article:nth-child(3) h1')
     assert page.locator('h1:visible').all_text_contents()==['【你的身份】','【故事背景】','【你的任务】']
     assert page.locator('p').evaluate_all('ps=>new Set(ps.map(p=>getComputedStyle(p).fontSize)).size===1')
-    assert page.is_hidden('button')
+    assert page.is_hidden('#guide button')
     page.click('#guide h1 >> nth=0')
     page.wait_for_selector('[data-phase=intro]',timeout=1000)
     assert not page.locator('#guide .waiting').count()
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     assert [entry[0] for entry in log]==['start','stop']*(len(log)//2)
     print('audio segments',len(log)//2)
     assert before==page.locator('#mount').bounding_box()
-    assert not page.is_disabled('button') and page.is_visible('button')
+    assert not page.is_disabled('#guide button') and page.is_visible('#guide button')
     assert page.locator('li').all_text_contents()==['桥庙记忆','水乡记忆','市井记忆']
     assert page.inner_text('output')=='0/3'
     assert page.locator('img').evaluate_all('imgs=>imgs.every(e=>e.naturalWidth)')
@@ -99,10 +99,11 @@ with sync_playwright() as p:
         if h>=700:
             assert page.locator('article:visible').first.evaluate('n=>n.scrollHeight<=n.clientHeight+1')
     page.set_viewport_size(dict(width=1024,height=768))
+    page.wait_for_timeout(200)
     paper=page.locator('#mount img').last.bounding_box()
-    page.click('button')
+    page.click('#guide button')
     page.wait_for_selector('#ink',timeout=5000)
-    assert page.is_disabled('button')
+    assert page.is_disabled('#guide button')
     page.wait_for_timeout(1100)
     assert page.locator('#mount img').last.bounding_box()==paper
     page.wait_for_selector('[data-phase=bridge]',timeout=12000)
@@ -121,7 +122,7 @@ with sync_playwright() as p:
         touch.wait_for_selector('li.pressed')
         cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
         touch.wait_for_selector('li.pressed',state='detached')
-        touch.tap('button')
+        touch.tap('#guide button')
         assert touch.is_visible('#town') and touch.is_hidden('#ink')
     print('Prologue passed')
     browser.close()
