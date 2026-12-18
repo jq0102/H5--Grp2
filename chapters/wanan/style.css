@@ -25,11 +25,11 @@
 #wanan[data-scene=wanan] .arch {pointer-events:fill;cursor:var(--scroll-cursor,pointer)}
 #wanan .arch:hover {stroke-width:3;fill:#ffd66038}
 @keyframes mapGold {from{filter:drop-shadow(0 0 2px #d67a04)}to{filter:drop-shadow(0 0 4px #ffbc22) drop-shadow(0 0 7px #ffbe36)}}
-#wanan :is(.question,.operation,.fragment,.citation,.instructions,.meaning) {
+#wanan :is(.question,.operation,.citation,.instructions,.meaning) {
   position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;
   animation:paper-in .72s ease;box-sizing:border-box;
 }
-#wanan :is(.question,.fragment,.operation,.citation) {
+#wanan :is(.question,.operation,.citation) {
   background:linear-gradient(#fff8e5ef,#faeed4f5),var(--grain);
   box-shadow:0 4px 18px #6b441225,inset 0 0 18px #ac743018;
   outline:1px solid #b18e5259;outline-offset:-5px;padding:.65em 1.8em;
@@ -37,12 +37,39 @@
 #wanan .question {top:7%}
 #wanan .operation {bottom:6%;font-size:.93em}
 #wanan .fragment {
-  top:50%;transform:translate(-50%,-50%);width:35em;padding:1.5em 2.1em 1em;
-  border-inline:.3em double #9a683d;background:linear-gradient(100deg,#dcb982b8,#fff6e4ec 6%,#fff4dfe8 94%,#dfbf89be);cursor:pointer;
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(84vw,146dvh);aspect-ratio:2048/1095;cursor:pointer;
+  font-size:min(1.92vw,3.34dvh);line-height:1.5;letter-spacing:.03em;
 }
-#wanan .fragment>p {font-size:1.13em;color:#723b22}
-#wanan .fragment div {margin:1em auto;animation:paper-in .7s ease;text-wrap:balance}
-#wanan .fragment div p+p {margin-top:.7em}
+#wanan .roll-art {
+  position:absolute;inset:0;pointer-events:none;opacity:.89;
+  filter:drop-shadow(0 .32em .38em #54301245);
+}
+#wanan .roll-paper {position:absolute;inset:0;clip-path:inset(0 calc(5% + var(--remaining,0%)) 0 0)}
+#wanan .roll-paper>img:first-child {
+  clip-path:polygon(3% 2%,5% 2%,5% 6%,6% 7%,100% 7%,100% 99%,6% 99%,5% 100%,2% 100%,2% 62%,1.2% 53%,2% 43%,2% 7%,3% 6%);
+}
+#wanan .paper-texture {
+  position:absolute;inset:0;
+  mask-image:linear-gradient(90deg,transparent 19%,black 21%,black 79%,transparent 81%),
+    linear-gradient(transparent 24%,black 26%,black 51%,transparent 56%);
+  mask-composite:intersect;
+}
+#wanan .paper-strip {
+  position:absolute;inset:0;clip-path:inset(14% 19% 75% 19%);
+  transform:translateY(-51%) scaleY(-1);
+}
+#wanan .paper-strip:nth-child(2) {transform:translateY(20.9%)}
+#wanan .paper-strip:nth-child(3) {transform:translateY(-29.2%) scaleY(-1)}
+#wanan .roll-end {
+  position:absolute;top:0;left:calc(0% - var(--remaining,0%));clip-path:polygon(94% 7%,95% 6%,95% 2%,97.5% 2%,97.5% 6%,98.3% 7%,98.3% 45%,99% 54%,98.3% 64%,98.3% 100%,94% 100%);
+  filter:drop-shadow(-.12em 0 .12em #68391845);
+}
+#wanan .roll-copy {position:absolute;inset:12% 14% auto;color:#392717;text-shadow:0 1px 2px #fff8ef}
+#wanan .roll-copy>p {font-size:1.08em;color:#723b22;white-space:pre-line}
+#wanan .roll-copy div {margin:.45em auto;animation:paper-in .7s ease;text-wrap:balance}
+#wanan .roll-copy div p+p {margin-top:.35em}
+#wanan .roll-copy small {display:block;animation:paper-in .5s ease}
 #wanan small {color:#925630;letter-spacing:.13em}
 #wanan[data-scene=records] .chart {width:min(47vw,74dvh);left:27%;top:39%;mask-image:none;-webkit-mask-image:none;box-shadow:0 4px 18px #59361429}
 #wanan[data-scene=records] .atlas {transform:translate(3.3%,-1.5%) scale(3.5)}

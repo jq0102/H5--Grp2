@@ -68,20 +68,58 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
     get('.atlas').prepend(map)
   }
   async function introduction(read){
+    const scroll=art('history-scroll.png','')
     if(!read){
       cue('unfold-map')
       if(!reduced())await get('.chart').animate([{clipPath:'inset(0 49.8%)'},{clipPath:'inset(0 0)'}],{duration:1250,easing:'ease-in-out'}).finished
       await wait(1000)
     }
+    await scroll.decode()
+    if(signal.aborted)return
     root.insertAdjacentHTML('beforeend',`<div class="fragment">
+      <div class="roll-art" aria-hidden="true"><div class="roll-paper"></div></div>
+      <div class="roll-copy" hidden>
       <p>金泽的古桥，不止一座。\n河道穿过古镇，桥一座接着一座。</p>
-      <div hidden><p>明代顾伯骐所撰《地藏殿记》已有“金泽多佛刹，四十二虹桥，桥各有庙，供散圣”的记载。</p>
-      <p class="waiting">据1897年《金泽志》记载，金泽历史上曾有42座庙宇，最早建于东晋，大多建于宋、元、明、清时期。</p></div>
-      <small class="waiting">点击继续</small></div>`)
+      <div hidden><p>明代顾伯骐所撰《地藏殿记》已有“金泽多佛刹，\n四十二虹桥，桥各有庙，供散圣”的记载。</p>
+      <p class="waiting">据1897年《金泽志》记载，金泽历史上曾有42座庙宇，\n最早建于东晋，大多建于宋、元、明、清时期。</p></div>
+      <small class="waiting">点击继续</small></div></div>`)
     const sheet=get('.fragment')
-    await write(sheet.firstElementChild,read)
+    const paper=get('.roll-paper')
+    paper.append(scroll)
+    // Cover the preprinted lines with three mirrored samples of the same blank paper.
+    const texture=document.createElement('div')
+    texture.className='paper-texture'
+    paper.append(texture)
+    for(let i=0;i<3;i++){
+      const strip=scroll.cloneNode()
+      strip.className='paper-strip'
+      texture.append(strip)
+    }
+    const end=scroll.cloneNode()
+    end.className='roll-end'
+    get('.roll-art').append(end)
+    if(!read&&!reduced()){
+      // Drive the moving cap and paper edge from one frame, with 1% overlap.
+      const duration=1450
+      await new Promise(resolve=>{
+        const start=performance.now()
+        function frame(now){
+          if(signal.aborted)return resolve()
+          const t=Math.min(1,Math.max(0,(now-start)/duration))
+          const eased=t*t*(3-2*t)
+          sheet.style.setProperty('--remaining',(88*(1-eased))+'%')
+          if(t<1)requestAnimationFrame(frame)
+          else resolve()
+        }
+        frame(start)
+      })
+      if(signal.aborted)return
+    }
+    const copy=get('.roll-copy')
+    copy.hidden=false
+    await write(copy.firstElementChild,read)
     if(!read)await wait(420)
-    const source=sheet.querySelector('div')
+    const source=copy.querySelector('div')
     source.hidden=false
     for(const p of source.children){
       p.classList.remove('waiting')
@@ -130,6 +168,7 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
       viewer.onclick=()=>viewer.close()
       viewer.showModal()
     }
+    const scroll=art('history-scroll.png','')
     if(!read){
       cue('history-page')
       await wait(1250)
