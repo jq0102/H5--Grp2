@@ -1,0 +1,122 @@
+#wanan {
+  position:fixed;inset:0;z-index:6;overflow:hidden;text-align:center;
+  background:linear-gradient(#fff5dff4,#f6e8caf1),var(--grain),#f7ebd3;
+  font-size:clamp(14px,min(1.65vw,2.45dvh),30px);letter-spacing:.055em;line-height:1.8;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+#wanan img,#wanan svg {display:block;width:100%;height:100%}
+#wanan svg {position:absolute;inset:0;overflow:visible;pointer-events:none}
+#wanan .chart {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(100vw,133.333dvh);aspect-ratio:4/3;overflow:hidden;
+  mask-image:linear-gradient(90deg,transparent,black 6%,black 94%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,black 6%,black 94%,transparent);
+  transition:width 1.3s,left 1.3s,top 1.3s;
+}
+#wanan .atlas {width:100%;height:100%;transform-origin:46.7% 51.5%;transition:transform 1.3s ease-in-out}
+#wanan .tag {
+  position:absolute;left:46.7%;top:46%;transform:translate(-50%,-100%);
+  background:#fff4d9ed;border:1px solid #a6824d;color:#833623;padding:.02em .64em;
+  font-size:.88em;box-shadow:0 2px 9px #79451130;pointer-events:none;
+}
+#wanan .arch,#wanan .tag {visibility:hidden}
+#wanan[data-scene=wanan] .tag,#wanan:is([data-scene=wanan],[data-scene=records]) .arch {visibility:visible}
+#wanan .arch {fill:#ffb73012;stroke:#ffd16a;stroke-width:1.5;animation:mapGold 2s ease-in-out infinite alternate}
+#wanan[data-scene=wanan] .arch {pointer-events:fill;cursor:var(--scroll-cursor,pointer)}
+#wanan .arch:hover {stroke-width:3;fill:#ffd66038}
+@keyframes mapGold {from{filter:drop-shadow(0 0 2px #d67a04)}to{filter:drop-shadow(0 0 4px #ffbc22) drop-shadow(0 0 7px #ffbe36)}}
+#wanan :is(.question,.operation,.fragment,.citation,.instructions,.meaning) {
+  position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;
+  animation:paper-in .72s ease;box-sizing:border-box;
+}
+#wanan :is(.question,.fragment,.operation,.citation) {
+  background:linear-gradient(#fff8e5ef,#faeed4f5),var(--grain);
+  box-shadow:0 4px 18px #6b441225,inset 0 0 18px #ac743018;
+  outline:1px solid #b18e5259;outline-offset:-5px;padding:.65em 1.8em;
+}
+#wanan .question {top:7%}
+#wanan .operation {bottom:6%;font-size:.93em}
+#wanan .fragment {
+  top:50%;transform:translate(-50%,-50%);width:35em;padding:1.5em 2.1em 1em;
+  border-inline:.3em double #9a683d;background:linear-gradient(100deg,#dcb982b8,#fff6e4ec 6%,#fff4dfe8 94%,#dfbf89be);cursor:pointer;
+}
+#wanan .fragment>p {font-size:1.13em;color:#723b22}
+#wanan .fragment div {margin:1em auto;animation:paper-in .7s ease;text-wrap:balance}
+#wanan .fragment div p+p {margin-top:.7em}
+#wanan small {color:#925630;letter-spacing:.13em}
+#wanan[data-scene=records] .chart {width:min(47vw,74dvh);left:27%;top:39%;mask-image:none;-webkit-mask-image:none;box-shadow:0 4px 18px #59361429}
+#wanan[data-scene=records] .atlas {transform:translate(3.3%,-1.5%) scale(3.5)}
+#wanan .source {position:absolute;top:7%;width:39%;left:55%;margin:0;animation:slideRecord 1.25s ease both}
+@keyframes slideRecord {0%,30%{opacity:0;transform:translateX(22%)}}
+#wanan .photo {
+  display:block;margin:0 auto;padding:0;clip-path:none;background:none;cursor:zoom-in;
+  height:min(55dvh,49vw);aspect-ratio:1312/1888;box-shadow:0 5px 14px #51381235;
+}
+#wanan .photo:after {display:none}
+#wanan .detail-photo {position:relative}
+#wanan :is(.photo,.detail-photo) i {
+  position:absolute;width:11%;height:5%;top:36.7%;left:26.7%;transform:translate(-50%,-50%);
+  border:2px solid #ffe28c;border-radius:50%;box-shadow:0 0 7px #a85800,inset 0 0 6px #ffc83a;
+  animation:mapGold 2s ease-in-out infinite alternate;
+}
+#wanan figcaption {font-size:clamp(12px,1.68dvh,21px);line-height:1.58;margin-top:.65em;text-wrap:balance}
+#wanan .citation {bottom:4%;padding:.6em 2em;background:none;outline:none;box-shadow:none}
+#wanan .citation button {font-size:1em}
+#wanan .magnify {border:0;padding:0;background:none;overflow:visible;max-height:none;max-width:none}
+#wanan .magnify::backdrop {background:#241809ce}
+#wanan .magnify img {height:94dvh;width:auto;cursor:zoom-out}
+#wanan .magnify button {position:fixed;right:3%;top:3%;font-size:1em;padding:.45em 1em}
+#wanan .drawing {position:absolute;width:min(80vw,138dvh);transition:top 1.1s ease-in-out;aspect-ratio:3;left:50%;top:48%;transform:translate(-50%,-50%)}
+#wanan .drawing.raised {top:43%}
+#wanan .relation-map {position:absolute;inset:0;object-fit:cover;opacity:.24;pointer-events:none}
+#wanan .relation {animation:paper-in .85s}
+#wanan .instructions {top:7%;font-size:1.12em}
+#wanan .disclaimer {position:absolute;right:2%;bottom:2%;font-size:.72em;color:#765532}
+#wanan .drawing span {position:absolute;top:76%;font-size:1.14em;transform:translateX(-50%);white-space:nowrap;font-weight:600;color:#673823}
+#wanan .drawing span.confirmed {animation:paper-in .82s}
+#wanan .pin {
+  position:absolute;transform:translate(-50%,-50%);width:max(44px,5%);aspect-ratio:1;display:grid;place-items:center;
+  touch-action:none;cursor:grab;-webkit-touch-callout:none;
+}
+#wanan .pin:before {
+  content:"";width:32%;aspect-ratio:1;border:2px solid #a86d20;border-radius:50%;
+  background:radial-gradient(#fffce5 16%,#ffdc79 57%,#d69729);
+  box-shadow:0 0 0 4px #fff5d8b5,0 0 16px 6px #ffcd5acc,0 0 28px 11px #eea23270;
+  animation:pinBreathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes pinBreathe {from{transform:scale(.88);opacity:.8}to{transform:scale(1.15)}}
+#wanan .pin.fixed {cursor:auto;pointer-events:none}
+#wanan .pin.fixed:before {animation:none;width:21%;box-shadow:0 0 6px #ffc541}
+#wanan .drawing line {stroke:#ca8421;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px #ffe198)}
+#wanan .drawing line.glint {stroke:#fffbd2;stroke-width:8;stroke-dasharray:70 400;filter:drop-shadow(0 0 7px #ffcb46)}
+#wanan .drawing path {stroke:#ffda7a;stroke-width:6;fill:#ffdc6726;opacity:0;filter:drop-shadow(0 0 12px #f9b535)}
+#wanan .drawing .lit {animation:traceGold 1.1s}
+#wanan .drawing .together path {animation:allGold 1.65s}
+@keyframes traceGold {50%{opacity:1}}
+@keyframes allGold {45%{opacity:1}}
+#wanan .drawing .pulse0 {animation:goldLine .75s}
+#wanan .drawing .pulse1 {animation:goldLine .75s .4s}
+@keyframes goldLine {50%{stroke:#ffe17b;stroke-width:10}}
+#wanan .relation .leaving {opacity:0;transition:opacity .8s}
+#wanan .relation strong {
+  position:absolute;top:8%;left:50%;transform:translateX(-50%);color:#7d3723;
+  font:normal 2.7em/1.3 "Kaiti SC","STKaiti","KaiTi",var(--serif);letter-spacing:.16em;text-indent:.16em;
+}
+#wanan .meaning {
+  top:75%;width:min(82vw,44em);transform:translate(-50%,-50%);line-height:1.65;
+  padding:.55em .8em;white-space:pre-line;cursor:pointer;
+  background:linear-gradient(95deg,#fff9eb94,#fff9ecdf 15% 85%,#fff9eb94);
+  border-radius:2em 1em 2.2em 1.5em / 1.5em 1.9em 1.3em 1.7em;
+  box-shadow:0 0 1em .5em #fff8e78c;animation:none;
+}
+#wanan .relation-action {
+  position:absolute;bottom:5%;left:50%;translate:-50% 0;margin:0;cursor:pointer;
+  font-size:1em;animation:paper-in .6s ease;white-space:nowrap;
+}
+#wanan small.relation-action {padding:.5em 2em}
+#wanan button.relation-action {min-width:31vw;letter-spacing:.15em}
+@media(prefers-reduced-motion:reduce){#wanan * {animation:none!important;transition:none!important}}
+
+@media(orientation:portrait){
+  [data-chapter=bridge]:has(#wanan) #rotate {z-index:25}
+}

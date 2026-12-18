@@ -1,3 +1,4 @@
+import {mapLabels} from '../wanan/index.js'
 import {navigation} from '../../core/navigation.js'
 import {arrival,enterBridge} from '../bridge/index.js?v=bridge-tap-1'
 import {createTyping} from './typing.js'
@@ -14,7 +15,7 @@ const typing=createTyping(assets+config.audio.typing.file,config.audio.typing)
 
 const template=[...document.body.children].filter(e=>e.tagName!=='SCRIPT')
 const title=document.title
-const labels={start:'序章',panorama:'金泽古镇全景',board:'桥边近景',search:'桥边探索',book:'古书资料页'}
+const labels={start:'序章',panorama:'金泽古镇全景',board:'桥边近景',search:'桥边探索',book:'古书资料页',...mapLabels}
 document.addEventListener('pointerdown',typing.unlock,{once:true})
 navigation(labels,mountChapter,typing.stop)
 

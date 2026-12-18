@@ -1,3 +1,4 @@
+import {mapLabels,enterMap} from '../wanan/index.js'
 import {approach,observe,loadBrush} from './closeup.js'
 import {explore} from './panorama.js?v=bridge-tap-1'
 export const arrival={
@@ -117,6 +118,20 @@ function showClue(reduced){
 export async function enterBridge({town,panorama,near,typing,timing,reduced,phase,scroll,nav}){
   const {signal,cleanup,node,checkpoint}=nav
   document.body.dataset.chapter='bridge'
+  const startMap=()=>enterMap(nav,typing,timing,reduced,el=>scrollCursor(el,scroll))
+  if(Object.hasOwn(mapLabels,node.name))return startMap()
+  document.addEventListener('next-section',async e=>{
+    if(e.detail!=='bridge-map' || nav.node.name!=='book')return
+    const book=e.target
+    book.querySelector('button').disabled=true
+    nav.node.data.read=true
+    if(!reduced())await book.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).finished
+    if(signal.aborted)return
+    book.remove()
+    town.hidden=true
+    nav.checkpoint('mapIntro')
+    startMap()
+  },{signal})
   const brush=loadBrush()
   let target
   if(['panorama','story'].includes(node.name)){

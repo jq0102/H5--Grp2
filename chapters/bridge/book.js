@@ -1,4 +1,4 @@
-export async function openBook(nav,typing,timing,reduced){
+export async function openBook(nav,typing,timing,reduced,content){
   const dialog=document.createElement('div')
   dialog.id='archive'
   dialog.setAttribute('role','dialog')
@@ -20,6 +20,15 @@ export async function openBook(nav,typing,timing,reduced){
     </div>
   </div><button type="button" class="waiting">找一座桥，看看这句话说的是什么</button>`
   const volume=dialog.firstElementChild
+  if(content){
+    const copy=volume.querySelector('.book-copy')
+    copy.replaceChildren(...content.paragraphs.map(text=>{
+      const p=document.createElement('p')
+      p.textContent=text
+      return p
+    }))
+    dialog.querySelector('button').textContent=content.button
+  }
   volume.prepend(image)
   const paragraphs=[...dialog.querySelectorAll('p')]
   for(const p of paragraphs){
@@ -32,17 +41,17 @@ export async function openBook(nav,typing,timing,reduced){
     }))
   }
   const core=dialog.querySelector('strong')
-  let skip=reduced()
+  let skip=reduced() || nav.node.data.read
   volume.onclick=()=>{skip=true;typing.stop()}
   nav.cleanup(()=>dialog.remove())
   await image.decode()
   if(nav.signal.aborted)return
   document.body.append(dialog)
-  dialog.dispatchEvent(new CustomEvent('observation-sound',{detail:'page-turn',bubbles:true}))
+  if(!nav.node.data.read) dialog.dispatchEvent(new CustomEvent('observation-sound',{detail:'page-turn',bubbles:true}))
   const wait=ms=>new Promise(resolve=>nav.later(resolve,ms))
   if(!skip) await wait(760)
   for(const [i,p] of paragraphs.entries()){
-    if(i===1){
+    if(core && i===1){
       core.className=''
       if(!skip)core.animate([{opacity:0,filter:'blur(9px)'},{opacity:1,filter:'blur(0)'}],1500)
       if(!skip)await wait(1650)
@@ -59,5 +68,5 @@ export async function openBook(nav,typing,timing,reduced){
   }
   const next=dialog.querySelector('button')
   next.className=''
-  next.onclick=()=>dialog.dispatchEvent(new CustomEvent('next-section',{bubbles:true,detail:'bridge-map'}))
+  next.onclick=()=>dialog.dispatchEvent(new CustomEvent('next-section',{bubbles:true,detail:content?.target??'bridge-map'}))
 }
