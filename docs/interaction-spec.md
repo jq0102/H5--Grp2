@@ -25,3 +25,10 @@ app.js 只创建一次 createMemory。按 rules 顺序检查下一项的 when(ev
 默认隐藏测试菜单。地址加 `?dev=1` 或 `#dev` 可直接选择场景。测试跳转清空旧路径，返回起点为序章。历史仅保留到页面刷新。
 
 桥边仅用底栏移动画面。画面内滑动依次完成画稿描摹、观察实桥和寻找两处遗漏。局部进度独立于印章。古书返回后停在 2/2，可手动重开。翻书音效预留 `observation-sound` 事件（detail 为 `page-turn`），书下按钮发送 `next-section` 事件（detail 为 `bridge-map`），待下一小节接入。
+
+### 第一章第四小节 · 长卷恢复
+
+- 第三小节的 `next-section` 事件携带 `restore-scroll` 后进入破损长卷。测试入口 `?dev=1` 增加 `damaged`、`abbot`、`repair`、`unlock`。已恢复的卷面返回时可停留浏览，点击继续回看解锁。
+- `chapters/restore/painting.js` 按 2172 × 724 坐标叠加各层。后续章节使用 `const draw = await painting(canvas,line,memory)`，调用 `draw()` 重建所有已解锁图层。新增记忆按顺序注册到 `restorations`，每项由触发条件和加载绘制函数组成。第四个参数仅供回顾或预演指定层。页面内沿用 `createMemory`，刷新重置，回顾不重置。首次解锁发出 `observation-sound` 的 `memory-unlock` 事件，继续采风预留 `next-section` 的 `chapter-two` 事件。
+- 采访组件的可选第五参数支持讲述者、字幕时间表、预计时长、拖动、时间回调和结束淡出。住持采访以原片字幕时间和正式文字稿为准，照片按录音位置切换。原件均来自青浦档案。地图、前几节及居民录音继续沿用原配置。
+- 启动 README 中的静态服务后运行 `python3 tests/restore.py`，回归上一节运行 `python3 tests/fair.py`。

@@ -21,7 +21,7 @@ body[data-phase=fair] #rotate {z-index:25}
   padding:2em 1.4em 3.4em;cursor:pointer;animation:paper-in .7s;
 }
 #fair .fair-intro small {position:absolute;bottom:1.6em;color:#8a5835;animation:paper-in .5s}
-#fair .fair-hint,#fair .oral {
+#fair .fair-hint,:is(#fair,#restore) .oral {
   position:absolute;left:50%;transform:translateX(-50%);bottom: max(7dvh,48px);
   padding:.65em 2em;background:linear-gradient(#fff6e2ed,#faefd7ee),var(--grain);
   outline:1px solid #aa784b7d;outline-offset:-5px;box-shadow:0 4px 20px #43210638;
@@ -48,11 +48,11 @@ body[data-phase=fair] #rotate {z-index:25}
   color:#fff6e1;text-shadow:0 1px 4px #251503;font-size:1.12em;line-height:1.85;width:92%;
 }
 #fair .schedule button {position:absolute;bottom:5%;left:50%;translate:-50% 0;animation:paper-in .6s}
-#fair .oral {min-width:min(32em,75vw);padding:.95em 1.55em}
-#fair .soundbar {display:flex;align-items:center;gap:1.1em;font-size:.94em;white-space:nowrap}
-#fair .speaker {display:flex;align-items:center;gap:.5em;letter-spacing:.13em;font-weight:bold}
-#fair .speaker svg {width:1.5em;stroke:#9a482b;stroke-width:2.4;stroke-linecap:round}
-#fair .subtitle:not(:empty) {font-size:1.2em;padding:.2em 0 .5em;border-bottom:1px solid #ad8a5866;margin-bottom:.6em}
+:is(#fair,#restore) .oral {min-width:min(32em,75vw);padding:.95em 1.55em}
+:is(#fair,#restore) .soundbar {display:flex;align-items:center;gap:1.1em;font-size:.94em;white-space:nowrap}
+:is(#fair,#restore) .speaker {display:flex;align-items:center;gap:.5em;letter-spacing:.13em;font-weight:bold}
+:is(#fair,#restore) .speaker svg {width:1.5em;stroke:#9a482b;stroke-width:2.4;stroke-linecap:round}
+:is(#fair,#restore) .subtitle:not(:empty) {font-size:1.2em;padding:.2em 0 .5em;border-bottom:1px solid #ad8a5866;margin-bottom:.6em}
 #fair .soundbar progress {appearance:none;-webkit-appearance:none;width:9.6em;height:5px;flex:1;border:0;background:#ddcaac}
 #fair progress::-webkit-progress-bar {background:#ddcaac}
 #fair progress::-webkit-progress-value {background:#a34c2b}
@@ -110,4 +110,4 @@ body[data-phase=fair] #rotate {z-index:25}
 #fair[data-stage=fair] .street {filter:brightness(.86) blur(2px)}
 #fair .street path {stroke-linejoin:round}
 #fair .fair-hint {bottom:6%;padding:.4em 1.5em}
-#fair .oral {background:linear-gradient(#fff6e2fa,#faefd7fa),var(--grain)}
+:is(#fair,#restore) .oral {background:linear-gradient(#fff6e2fa,#faefd7fa),var(--grain)}

@@ -26,7 +26,7 @@ function clockText(seconds){
   const n=Math.floor(seconds)
   return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 }
-export function interview(root,nav,url,finish){
+export function interview(root,nav,url,finish,options={}){
   const state=nav.node.data
   const box=document.createElement('div')
   box.className='oral'
@@ -37,17 +37,21 @@ export function interview(root,nav,url,finish){
       <progress value="0" max="1" aria-label="采访进度"></progress>
       <time></time><button class="restart">重播</button>
     </div>`
+  if(options.label)box.querySelector('.speaker').lastChild.textContent=options.label
+  if(options.seekable)box.querySelector('progress').outerHTML=
+    '<input aria-label="采访进度" type="range" min="0" max="1" step="0.0001" value="0">'
   root.append(box)
   const audio=document.createElement('audio')
-  const play=box.querySelector('.play'),bar=box.querySelector('progress')
+  const play=box.querySelector('.play'),bar=box.querySelector('progress,input')
   const text=box.querySelector('p'),time=box.querySelector('time')
   box.append(audio)
   let frame
   function sync(){
     const t=audio.currentTime
-    const caption=cues.find(([start,end])=>t>=start&&t<end)?.[2]||''
+    options.onTime?.(t)
+    const caption=options.seekable&&audio.paused&&t===0?'':(options.cues??cues).find(([start,end])=>t>=start&&t<end)?.[2]||''
     if(text.textContent!==caption)text.textContent=caption
-    const duration=audio.duration||40.23
+    const duration=audio.duration||options.duration||40.23
     bar.value=t/duration
     const stamp=clockText(t)+' / '+clockText(duration)
     if(time.textContent!==stamp)time.textContent=stamp
@@ -71,6 +75,12 @@ export function interview(root,nav,url,finish){
     if(state.seconds&&!state.finished)audio.currentTime=state.seconds
     sync()
   }
+  if(options.seekable)bar.oninput=()=>{
+    if(!Number.isFinite(audio.duration))return
+    audio.currentTime=bar.value*audio.duration
+    state.seconds=audio.currentTime
+    sync()
+  }
   audio.onseeked=sync
   audio.onplay=()=>{
     play.textContent='暂停'
@@ -85,8 +95,9 @@ export function interview(root,nav,url,finish){
   audio.onended=()=>{
     if(nav.signal.aborted||state.finished)return
     state.finished=true
-    box.remove()
-    finish()
+    if(!options.fade)box.remove()
+    else box.inert=true
+    finish(box)
   }
   async function start(replay){
     if(replay||state.finished){
