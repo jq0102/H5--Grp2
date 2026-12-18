@@ -45,13 +45,21 @@ export function interview(root,nav,url,finish,options={}){
   const play=box.querySelector('.play'),bar=box.querySelector('progress,input')
   const text=box.querySelector('p'),time=box.querySelector('time')
   box.append(audio)
-  let frame
+  let frame,started=false
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
   function sync(){
     const t=audio.currentTime
     options.onTime?.(t)
-    const caption=options.seekable&&audio.paused&&t===0?'':(options.cues??cues).find(([start,end])=>t>=start&&t<end)?.[2]||''
-    if(text.textContent!==caption)text.textContent=caption
+    const caption=!started&&t===0?'':(options.cues??cues).find(([start,end])=>t>=start&&t<end)?.[2]||''
+    if(text.textContent!==caption){
+      text.textContent=caption
+      if(motion){
+        text.getAnimations().forEach(a=>a.cancel())
+        text.animate([{opacity:0},{opacity:1}],{duration:145})
+      }
+    }
     const duration=audio.duration||options.duration||40.23
+    if(options.fadeOut)audio.volume=Math.max(0,Math.min(1,(duration-t)/options.fadeOut))
     bar.value=t/duration
     const stamp=clockText(t)+' / '+clockText(duration)
     if(time.textContent!==stamp)time.textContent=stamp
@@ -66,6 +74,20 @@ export function interview(root,nav,url,finish,options={}){
     audio.pause()
   }
   nav.cleanup(()=>{
+    // Navigation may already have detached the scene. Fade its silent visual only.
+    if(motion&&started&&!state.finished){
+      const ghost=box.cloneNode(true)
+      ghost.querySelector('audio').remove()
+      ghost.inert=true
+      ghost.classList.add('leaving')
+      const host=root.cloneNode(false)
+      host.removeAttribute('id')
+      host.className='caption-exit'
+      host.dataset.origin=root.id
+      host.append(ghost)
+      document.body.append(host)
+      host.animate([{opacity:1},{opacity:0}],{duration:360}).finished.then(()=>host.remove())
+    }
     audio.onended=audio.onloadedmetadata=audio.onplay=audio.onpause=audio.onseeked=null
     stop()
     audio.removeAttribute('src')
@@ -83,6 +105,8 @@ export function interview(root,nav,url,finish,options={}){
   }
   audio.onseeked=sync
   audio.onplay=()=>{
+    started=true
+    box.classList.add('playing')
     play.textContent='暂停'
     cancelAnimationFrame(frame)
     tick()
@@ -95,8 +119,11 @@ export function interview(root,nav,url,finish,options={}){
   audio.onended=()=>{
     if(nav.signal.aborted||state.finished)return
     state.finished=true
-    if(!options.fade)box.remove()
-    else box.inert=true
+    box.inert=true
+    if(!options.fade){
+      box.classList.add('leaving')
+      nav.later(()=>box.remove(),450)
+    }
     finish(box)
   }
   async function start(replay){
@@ -105,7 +132,7 @@ export function interview(root,nav,url,finish,options={}){
       audio.currentTime=0
     }
     try{await audio.play()}catch(error){
-      if(!nav.signal.aborted&&error.name!=='AbortError')text.textContent='录音未能播放，请点击重试。'
+      if(!nav.signal.aborted&&error.name!=='AbortError')play.textContent='点击播放'
     }
   }
   play.onclick=()=>audio.paused?start(false):stop()
@@ -114,4 +141,6 @@ export function interview(root,nav,url,finish,options={}){
   audio.preload='metadata'
   audio.src=url
   sync()
+  if(options.autoplay&&!state.finished)start(false)
+  return box
 }

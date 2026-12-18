@@ -76,11 +76,16 @@ export function prepareScroll(room,mount,frame,line,closedImage,{closed,timing,f
       requestAnimationFrame(tick)
     })
     rustle?.pause()
-    frame.style.removeProperty('clip-path')
-    line.style.removeProperty('clip-path')
-    handles.forEach(({handle})=>handle.remove())
+    finish()
     phase('observing')
     await new Promise(resolve=>setTimeout(resolve,timing.observe))
   }
-  return {align,start}
+  // The finale drives the same roller windows backwards and forwards.
+  function finish(){
+    trigger.remove()
+    frame.style.removeProperty('clip-path')
+    line.style.removeProperty('clip-path')
+    handles.forEach(({handle})=>handle.remove())
+  }
+  return {align,start,draw,trigger,finish}
 }

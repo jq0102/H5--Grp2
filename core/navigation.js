@@ -25,7 +25,15 @@ export function navigation(labels,render,stopAudio){
       const timer=setTimeout(fn,ms)
       cleanup(()=>clearTimeout(timer))
     }
-    render({get node(){return current},checkpoint,signal,cleanup,later})
+    function go(name,data={}){
+      checkpoint(name,data)
+      mount(current)
+    }
+    function restart(){
+      history.length=0
+      mount({name:'start',data:{}})
+    }
+    render({go,restart,get node(){return current},checkpoint,signal,cleanup,later})
   }
   back.onclick=e=>{
     e.stopPropagation()
@@ -42,7 +50,7 @@ export function navigation(labels,render,stopAudio){
       if(!menu.value)return
       history.length=0
       if(menu.value!=='start') history.push({name:'start',data:{}})
-      mount({name:menu.value,data:{}})
+      mount({name:menu.value,data:{preview:true}})
       menu.value=''
     }
     document.body.append(menu)

@@ -1,0 +1,66 @@
+body[data-phase=finale] #rotate{z-index:26}
+#finale {
+  position:fixed;inset:0;z-index:9;text-align:center;overflow:hidden;
+  background:radial-gradient(ellipse at center,#fff9eb,#ede1c9 78%,#ddcaaa);
+  user-select:none;-webkit-user-select:none;line-height:1.7;
+}
+#finale:before{content:'';position:absolute;inset:0;background:var(--grain);opacity:.095;mix-blend-mode:multiply}
+#finale .studio,#finale .ink{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus,50%)}
+#finale .ink{z-index:8}
+#finale .studio{transition:opacity 1.55s}
+#finale.gallery .studio{opacity:0}
+#finale .mounted{position:absolute;isolation:isolate;transform-origin:center;touch-action:none}
+#finale .mounted img,#finale .painting,#finale .painting canvas{position:absolute;pointer-events:none}
+#finale .painting canvas{inset:0}
+#finale .imprint{z-index:4;mix-blend-mode:multiply}
+#finale .instructions{top:var(--guide-top);z-index:5;padding:1.35em 2em;width:29em;height:auto}
+#finale .instructions p{letter-spacing:.045em}
+#finale .tray{display:flex;justify-content:space-evenly;width:100%;margin:.5em auto .45em}
+#finale .stone,#finale .sources,#finale .dismiss{
+  margin:0;padding:0;background:none;clip-path:none;color:var(--text);letter-spacing:.075em;
+  font:600 1em/1.5 var(--serif);opacity:1;transform:none;filter:none
+}
+#finale .stone:after,#finale .sources:after,#finale .dismiss:after{display:none}
+#finale .stone:disabled{cursor:default;-webkit-text-fill-color:currentColor}
+#finale .stone img{display:block;width:4.65em;margin:0 auto .25em}
+#finale .stone:enabled{cursor:var(--cursor);color:var(--rust)}
+#finale .stone:enabled img{animation:seal-light 1.45s ease-in-out infinite alternate}
+#finale .stone:enabled:hover img{filter:drop-shadow(0 0 .6em #ffba27);animation:none}
+#finale .flying{position:fixed;z-index:7;pointer-events:none}
+#finale small{font-size:.86em;letter-spacing:.1em;color:#70472b}
+#finale .appear{animation:paper-in .85s ease both}
+#finale .shine{animation:seal-light .5s alternate 2}
+@keyframes seal-light{from{filter:drop-shadow(0 0 .08em #f9ab27)}to{filter:drop-shadow(0 0 .54em #eca52a) drop-shadow(0 0 .88em #ffc34999)}}
+#finale .imprint.shine{font-size:44px}
+#finale .mounted:has(+ input:not([hidden])){cursor:grab}
+#finale .oral{bottom:6.4%;background:linear-gradient(#fff7e7e8,#f8ecd4e8),var(--grain);font-size:min(.9em,1.72dvh)}
+#finale .soundbar button{margin:0;font-size:1em;padding:.45em 1.25em}
+#finale .soundbar progress{flex:1;width:5em;height:.5em;accent-color:var(--rust)}
+#finale #panorama-position{bottom:0;height:5dvh}
+#finale .reflection{
+ position:absolute;top:78%;left:50%;transform:translate(-50%,-50%);cursor:pointer;
+ width:min(90vw,68em);font-size:min(1.92dvh,1.68vw);line-height:1.8;
+ background:linear-gradient(90deg,transparent,#fffaede0 14%,#fffbefd9 86%,transparent);padding:1em 2em
+}
+#finale .reflection p:last-of-type{margin:.34em auto;font-size:1.17em;color:var(--rust)}
+#finale .reflection button{margin-top:.75em}
+#finale header,#finale footer{position:absolute;left:0;width:100%}
+#finale header{top:10%;transform:translateY(-50%);color:#764026;letter-spacing:.21em}
+#finale h2{font-size:2em;font-weight:600;letter-spacing:.16em}
+#finale footer{bottom:2.5%;display:grid;justify-items:center;gap:.8em}
+#finale .sources{color:#735337;font-size:.9em;font-weight:400}
+#finale .sources:hover{text-decoration:underline}
+#finale dialog{background:linear-gradient(#fff8e7f2,#f5e7c9f2),var(--grain);border:1px solid #b28551;
+  outline:1px solid #c7995e88;outline-offset:-.5em;padding:2em 3em;color:var(--text);box-shadow:0 1em 4em #39281466}
+#finale dialog::backdrop{background:#32241170;backdrop-filter:blur(4px)}
+#finale .confirm button{margin:1em .6em 0}
+#finale .bibliography{width:min(43em,75vw);font-size:min(2.1dvh,1.6vw)}
+#finale .dismiss{position:absolute;top:1.5em;right:2em}
+#finale .list{max-height:54dvh;overflow:auto;text-align:left;user-select:text}
+#finale h3{color:var(--rust);margin:.9em 0 .4em}
+#finale a{display:block;padding:.35em 0;color:inherit;text-decoration-color:#bc956c}
+@media(prefers-reduced-motion:reduce){#finale *{animation:none!important;transition:none!important}}
+.caption-exit[data-origin=finale] .oral{bottom:6.4%;font-size:min(.9em,1.72dvh)}
+.caption-exit[data-origin=restore] .oral{width:min(39em,82vw);bottom:5dvh}
+.caption-exit .soundbar button{margin:0;font-size:1em;padding:.45em 1.25em}
+.caption-exit .soundbar :is(progress,input){flex:1;width:5em;accent-color:var(--rust)}

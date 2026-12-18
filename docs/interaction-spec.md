@@ -32,3 +32,11 @@ app.js 只创建一次 createMemory。按 rules 顺序检查下一项的 when(ev
 - `chapters/restore/painting.js` 按 2172 × 724 坐标叠加各层。后续章节使用 `const draw = await painting(canvas,line,memory)`，调用 `draw()` 重建所有已解锁图层。新增记忆按顺序注册到 `restorations`，每项由触发条件和加载绘制函数组成。第四个参数仅供回顾或预演指定层。页面内沿用 `createMemory`，刷新重置，回顾不重置。首次解锁发出 `observation-sound` 的 `memory-unlock` 事件，继续采风预留 `next-section` 的 `chapter-two` 事件。
 - 采访组件的可选第五参数支持讲述者、字幕时间表、预计时长、拖动、时间回调和结束淡出。住持采访以原片字幕时间和正式文字稿为准，照片按录音位置切换。原件均来自青浦档案。地图、前几节及居民录音继续沿用原配置。
 - 启动 README 中的静态服务后运行 `python3 tests/restore.py`，回归上一节运行 `python3 tests/fair.py`。
+
+### 终章 · 完成《金泽百态图》
+
+- 第三章收集完市井记忆后发送 `document.dispatchEvent(new CustomEvent('next-section',{detail:'chapter-three-complete'}))`。入口仅在共享 memory.count 等于 3 时通过 nav.go 进入终章。第一章的 chapter-two 出口不变。nav.go 建立历史节点并清理旧场景，nav.restart 清空浏览历史。页面内各章节应使用同一个 memory 实例。
+- 第二、三章合入时，按顺序将各章的 when 和 load 注册在 restorations。load 返回绘制函数，以 2172 × 724 逻辑坐标在已有画芯上叠加局部色彩和独立元素，不清空已有图层。暂未注册的额外物件可在 finale/scroll.js 的 companionLayers 接入，已经由 restorations 绘制的图层无需重复接入。正式模式不创建模拟进度。
+- ?dev=1 菜单选择终章节点后，preview 标记只保存在该节点内。预览在缺少正式图层时以高清彩卷模拟区域之间的隔阂。盖印次数保存在导航节点，与记忆计数独立。点击展示中的画面切换全貌和细节，横拖或移动进度条观察局部。
+- 采访继续复用 fair/interview.js，字幕时间轴和参考资料分别在 finale/cues.js 和 finale/references.js。所有章节复用播放器时保持 .oral、.subtitle、.soundbar 的结构和固定字幕高度。空档只更新文字，暂停不撤销 playing。结束或退出淡出，退出立即停止音频。后续模拟对白也应复用这一字幕生命周期。
+- 在本地 3100 服务运行 python3 tests/finale.py。可额外传入已打包的终章测试 HTML 路径以断网验证。回归运行 tests/fair.py、tests/restore.py、tests/prologue.py 及 node --test。
