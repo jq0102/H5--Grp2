@@ -32,19 +32,7 @@ export function gallery(root,nav,images,reduced){
   const get=s=>compare.querySelector(s)
   const dots=[...compare.querySelectorAll('.dots button')]
   const strip=get('.strip')
-  function enlarge(i){
-    const dialog=document.createElement('dialog')
-    dialog.className='fair-zoom'
-    dialog.innerHTML='<button>关闭</button>'
-    dialog.prepend(images[i].cloneNode())
-    compare.append(dialog)
-    // A delayed touch click from the thumbnail must not dismiss the dialog.
-    let pressedInside=false
-    dialog.onpointerdown=()=>{pressedInside=true}
-    dialog.onclick=e=>{if(pressedInside||e.detail===0)dialog.close()}
-    dialog.onclose=()=>dialog.remove()
-    dialog.showModal()
-  }
+  const enlarge=i=>enlargePhoto(compare,images[i])
   get('.today').append(images[3])
   get('.today').onclick=()=>enlarge(3)
   function show(index){
@@ -101,4 +89,18 @@ export function gallery(root,nav,images,reduced){
   }
   strip.onpointercancel=()=>{drag=null}
   show(state.index??0)
+}
+
+export function enlargePhoto(compare,image){
+  const dialog=document.createElement('dialog')
+  dialog.className='fair-zoom'
+  dialog.innerHTML='<button>关闭</button>'
+  dialog.prepend(image.cloneNode())
+  compare.append(dialog)
+  // A delayed touch click from the thumbnail must not dismiss the dialog.
+  let pressedInside=false
+  dialog.onpointerdown=()=>{pressedInside=true}
+  dialog.onclick=e=>{if(pressedInside||e.detail===0)dialog.close()}
+  dialog.onclose=()=>dialog.remove()
+  dialog.showModal()
 }

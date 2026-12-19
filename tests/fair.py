@@ -38,7 +38,8 @@ with sync_playwright() as pw:
         swipe('.street')
         assert page.is_visible('.fair-hint') and not page.is_visible('.schedule')
         click('.street path')
-        click('.schedule button')
+        click('.flip>img')
+        click('.fair-zoom button')
         page.wait_for_selector('.play')
         assert page.eval_on_selector('audio','e=>e.paused')
         click('.play')
@@ -50,7 +51,7 @@ with sync_playwright() as pw:
         assert page.inner_text('.subtitle')=='阴历三月廿八'
         page.evaluate("window.saved=document.querySelector('audio')")
         click('#step-back')
-        page.wait_for_selector('.schedule button')
+        page.wait_for_selector('.fair-hint')
         assert page.evaluate('saved.paused')
         jump('oral')
         click('.play')

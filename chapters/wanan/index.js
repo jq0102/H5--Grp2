@@ -52,8 +52,8 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
     const scroll=art('history-scroll.png','')
     if(!read){
       cue('unfold-map')
-      if(!reduced())await get('.chart').animate([{clipPath:'inset(0 49.8%)'},{clipPath:'inset(0 0)'}],{duration:1250,easing:'ease-in-out'}).finished
-      await wait(1000)
+      if(!reduced())await get('.chart').animate([{clipPath:'inset(0 49.8%)'},{clipPath:'inset(0 0)'}],{duration:480,easing:'ease-in-out'}).finished
+      if(signal.aborted)return
     }
     await scroll.decode()
     if(signal.aborted)return
@@ -174,7 +174,8 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
   }
   const {name,data}=nav.node
   root.dataset.scene=name
-  await Promise.all([map,history,diagram].map(img=>img.decode()))
+  if(name==='mapIntro'||name==='wanan')await map.decode()
+  else await Promise.all([map,history,diagram].map(img=>img.decode()))
   if(signal.aborted)return
   if(['links','meaning','summary'].includes(name))return connections()
   unfold()
