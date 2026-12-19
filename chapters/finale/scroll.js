@@ -8,10 +8,10 @@ import {layout} from '../prologue/layout.js'
 export const companionLayers={water:null,market:null}
 export const mountSpec={width:2492,height:1040,x:160,y:100,w:2172,h:724,first:1670,top:846,step:185,size:148}
 
-export async function compose(ctx){
-  const {line,memory,preview}=ctx
+export async function compose(ctx,count=ctx.preview?3:ctx.memory.count){
+  const {line,preview}=ctx
   const [colour,...layers]=await Promise.all([art('colour.png'),
-    ...restorations.slice(0,preview?3:memory.count).map(rule=>rule.load()),
+    ...restorations.slice(0,count).map(rule=>rule.load()),
     ...Object.values(companionLayers).filter(Boolean).map(load=>load())])
   const roll=document.createElement('div')
   roll.className='painting'

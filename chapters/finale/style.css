@@ -5,8 +5,8 @@ body[data-phase=finale] #rotate{z-index:26}
   user-select:none;-webkit-user-select:none;line-height:1.7;
 }
 #finale:before{content:'';position:absolute;inset:0;background:var(--grain);opacity:.095;mix-blend-mode:multiply}
-#finale .studio,#finale .ink{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus,50%)}
-#finale .ink{z-index:8}
+#finale .studio{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus,50%)}
+.finale-ink{position:fixed;inset:0;width:100%;height:100%;z-index:55;touch-action:none}
 #finale .studio{transition:opacity 1.55s}
 #finale.gallery .studio{opacity:0}
 #finale .mounted{position:absolute;isolation:isolate;transform-origin:center;touch-action:none}

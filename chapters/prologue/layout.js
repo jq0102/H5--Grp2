@@ -1,3 +1,5 @@
+const deskBottom=(w,h,desk)=>Math.min(h*(1-desk.bottom),Math.max(h*.86,w*.65))
+
 // Anchor the scroll independently of the current dialogue height.
 export function layout(room,mount,panel,desk) {
   const w=room.clientWidth, h=room.clientHeight
@@ -7,7 +9,7 @@ export function layout(room,mount,panel,desk) {
   panel.style.setProperty('--guide-top',top/2+'px')
   const panelScale=Math.min(1,w*.94/panel.offsetWidth,guideHeight/panel.offsetHeight)
   panel.style.setProperty('--panel-scale',panelScale)
-  const bottom=Math.min(h*(1-desk.bottom),Math.max(h*.86,w*.65))
+  const bottom=deskBottom(w,h,desk)
   const available=bottom-top
   const width=Math.min(w*desk.width,available*2.15/.72)
   const scale=width/mount.offsetWidth
@@ -22,7 +24,13 @@ export function layout(room,mount,panel,desk) {
   mount.style.top=(center-mount.offsetHeight/2)+'px'
   mount.style.transform=`perspective(${distance}px) rotateX(${tilt}rad) scale(${scale})`
   // Keep the near edge on the table when cover crops the 4:3 source.
+  document.body.style.setProperty('--focus',studioFocus(w,h,desk)*100+'%')
+}
+
+// Match the studio crop while ink is still covering the incoming scroll.
+export function studioFocus(w,h,desk){
+  const bottom=deskBottom(w,h,desk)
   const crop=Math.max(0,w*1086/1448-h)
   const offset=941*w/1448-bottom
-  document.body.style.setProperty('--focus',crop ? Math.min(1,Math.max(0,offset/crop))*100+'%' : '50%')
+  return crop ? Math.min(1,Math.max(0,offset/crop)) : .5
 }

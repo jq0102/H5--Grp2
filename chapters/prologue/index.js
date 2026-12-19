@@ -1,4 +1,4 @@
-import {finaleLabels,registerFinale} from '../finale/index.js'
+import {finaleLabels,registerFinale,preloadFinale} from '../finale/index.js'
 import {restoreLabels,registerRestore} from '../restore/index.js'
 
 import {fairLabels,registerFair} from '../fair/index.js'
@@ -113,6 +113,8 @@ function mountChapter(nav){
   const atlas=place(document.body,assets+config.ink.file)
   atlas.hidden=true
 
+  const finaleContext={nav,typing,reduced,memory,line,closedImage,frame,background,atlas,config}
+
   // Run synchronously in the first user gesture, before the opening animation.
   room.addEventListener('click',typing.unlock,{capture:true,once:true})
 
@@ -144,7 +146,7 @@ function mountChapter(nav){
       background.hidden=panel.hidden=true
       document.body.style.background='#f7ead4'
       phase('hub')
-      await hub(nav,line,reduced,ink)
+      await hub(finaleContext,ink)
       document.body.classList.remove('opening-hub')
     }
   }
@@ -158,15 +160,16 @@ function mountChapter(nav){
     if(node.name==='hub'){
       town.hidden=true
       phase('hub')
-      return hub(nav,line,reduced)
+      return hub(finaleContext)
     }
     const partner=chapters.slice(1).find(ch=>ch.sections.some(s=>s.id===node.name)||ch.nodes?.includes(node.name))
+    if(node.name==='marketSeal')preloadFinale(finaleContext)
     if(partner){
       town.hidden=true
       return partner.enter({nav,typing,timing,reduced,memory,mix,audio:partner.audio,
         award:()=>award(partner.id),finish:()=>complete(nav)})
     }
-    if(registerFinale({nav,typing,reduced,memory,line,closedImage,frame,background,atlas,config}))return
+    if(registerFinale(finaleContext))return
     if(registerRestore({nav,typing,timing,reduced,memory,line,scroll:closedImage,atlas,ink:config.ink,
       seal:stamps.querySelector('img')}))return
     if(registerFair({nav,typing,timing,reduced,scroll:closedImage}))return

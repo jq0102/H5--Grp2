@@ -50,6 +50,12 @@
 
 集市录音使用 nikitralala 的 [china_market.aif](https://freesound.org/s/139951/)。[上游署名与授权记录](https://github.com/sjtaylor82/MapInABox/blob/5a5cae5ad93a73054da3529f5158a94c47432c1c/sounds/credits.txt) 标明 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。取自该版本 [asia.ogg](https://github.com/sjtaylor82/MapInABox/blob/5a5cae5ad93a73054da3529f5158a94c47432c1c/sounds/regions/asia.ogg) 较轻的 10–28 秒，130 Hz 高通、4800 Hz 低通、淡入淡出、本地 MP3。仅用于生活氛围，不作为金泽原声史料。
 
+## 终章入口
+
+第十一节开始时，`preloadFinale` 在屏幕外合成长卷并解码画室、印章等图片。它通过 `mix.preloadFinale()` 预取音乐，沿用混音器缓存，不切换音轨。采访仅预取录音。直接读档回到已解锁终章的长卷时也会准备这些资源。点击入口后仅播放一次水墨，在覆盖时切到盖印节点，保留当前会话及返回记录。
+
+运行 `python3 tests/finale_entry.py` 测试开启动画的桌面及触屏入口。输出单位为毫秒，feedback 表示首次检测到水墨层，ready 表示盖印界面装载，end 表示遮罩移除。
+
 ## 验收与待核
 
 运行 `node --test`，保持端口 3100 服务并用 Python Playwright 和 /usr/bin/chromium 执行 tests 下各 .py 文件。journey.py 从全新正式入口串联至终章并重新游览。save_progress.py 检查白描、存档校验、测试隔离和重置。audio.py 检查实际创建的声源、跨节点连续性、采访压低与音量恢复、静音。各节点测试另覆盖不匹配连线、触屏描摹、重复照片、字幕空档、拖动定位、重玩与参考资料。
