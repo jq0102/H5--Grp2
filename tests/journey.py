@@ -1,4 +1,4 @@
-"""First chapter through the normal route, without debug flags, plus offline review."""
+"""Full journey through the normal route, without debug flags, plus offline review."""
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -80,11 +80,15 @@ with sync_playwright() as pw:
     listen()
     click('.award button')
     p.wait_for_selector('#hub .done')
-    assert p.locator('#hub .done').count()==4 and not p.locator('.active').count()
+    assert p.locator('#hub .done').count()==4 and '桥与水' in p.inner_text('#hub .active')
     if not offline:
         p.reload()
         p.wait_for_selector('#hub .done')
         assert p.locator('#hub .done').count()==4
     assert p.get_attribute('#collection','data-count')=='1/3'
+    if not offline:
+        from runpy import run_path
+        route=run_path(str(Path(__file__).resolve().parents[1]/'chapters/water/test_journey.py'))
+        route['journey'](browser,1366,768,False,page=p)
     assert not errors,errors
     print('PASS journey', 'offline' if offline else 'website')

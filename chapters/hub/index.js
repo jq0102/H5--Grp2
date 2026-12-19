@@ -1,4 +1,4 @@
-import {chapters,memory,state,save} from '../../core/journey.js'
+import {chapters,memory,state,save,dev} from '../../core/journey.js'
 import {painting} from '../restore/painting.js'
 import {explore} from '../bridge/panorama.js'
 
@@ -13,6 +13,13 @@ export async function hub(nav,line,reduced,ink){
   root.querySelector('b').textContent=chapter?.seal||'终章'
   root.querySelector('span').textContent='小节进度　'+state.done.length+' / '+chapters.flatMap(c=>c.sections).length
   if(!active)root.querySelector('small').textContent='可点击已完成的小节回顾'
+  if(!dev&&state.done.length){
+    const restart=document.createElement('button')
+    restart.className='restart-journey'
+    restart.textContent='重新游览'
+    restart.onclick=nav.confirmRestart
+    root.querySelector('footer').append(restart)
+  }
   const land=root.querySelector('.land'),canvas=land.firstChild
   const draw=await painting(canvas,line,memory)
   if(nav.signal.aborted)return

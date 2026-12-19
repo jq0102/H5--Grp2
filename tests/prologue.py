@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('#hub .active')
     assert page.is_hidden("#ink") and not page.locator(".land i").count()
     assert page.locator(".land").evaluate("el=>getComputedStyle(el).clipPath")=="none"
-    assert page.locator('.anchors button:disabled').count()==3
+    assert page.locator('.anchors button:disabled').count()==5
     cdp=page.context.new_cdp_session(page)
     for event,x in [('touchStart',850),('touchMove',250),('touchEnd',0)]:
         cdp.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=[dict(x=x,y=450)] if x else []))
