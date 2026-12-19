@@ -8,7 +8,7 @@ import {arrival,enterBridge} from '../bridge/index.js?v=bridge-tap-1'
 
 import {hub} from '../hub/index.js'
 import {partners} from '../partners.js'
-import {memory,restoreProgress,chapters,registerChapter,award,complete} from '../../core/journey.js'
+import {state,dev,memory,restoreProgress,chapters,registerChapter,award,complete} from '../../core/journey.js'
 import {mix} from '../../core/sound.js'
 
 import {config} from './config.js'
@@ -124,8 +124,16 @@ function mountChapter(nav){
     room.hidden=true
     panel.hidden=false
     button.disabled=false
+    if(!dev&&state.done.length){
+      button.textContent='继续采风 →'
+      get('#guide small').textContent='已保存进度 · 记忆 '+memory.count+'/3'
+      const restart=document.createElement('button')
+      restart.textContent='重新游览'
+      restart.onclick=nav.confirmRestart
+      button.after(restart)
+    }
     button.onclick=async()=>{
-      button.disabled=true
+      for(const action of panel.querySelectorAll('button'))action.disabled=true
       if(reduced())return nav.go('hub')
       ink.style.zIndex=55
       document.body.classList.add('opening-hub')

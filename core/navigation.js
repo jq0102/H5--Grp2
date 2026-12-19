@@ -62,7 +62,10 @@ export function navigation(labels,render,stopAudio){
       reset()
       mount({name:'start',data:{}})
     }
-    const nav={go,restart,get node(){return current},checkpoint,signal,cleanup,later}
+    function confirmRestart(){
+      if(!signal.aborted&&confirm('确定重新游览？本轮探索与记忆进度将清空。'))restart()
+    }
+    const nav={go,restart,confirmRestart,get node(){return current},checkpoint,signal,cleanup,later}
     stamps.onclick=()=>{if(current.name!=='hub')go('hub')}
     document.addEventListener('section-finished',()=>complete(nav),{signal})
     render(nav)
@@ -78,6 +81,16 @@ export function navigation(labels,render,stopAudio){
       if(!menu.value)return
       history.length=0
       if(menu.value!=='start')history.push({name:'start',data:{}})
+      // Simulated prerequisites live only in the dev page, never in jinze.v2.
+      const index=chapters.findIndex(c=>c.nodes?.includes(menu.value))
+      if(index>0||menu.value==='start')reset()
+      if(index>0){
+        for(const c of chapters.slice(0,index)){
+          memory.trigger(c.id)
+          for(const section of c.sections)if(!state.done.includes(section.id))state.done.push(section.id)
+        }
+        state.count=memory.count
+      }
       mount({name:menu.value,data:{preview:true}})
       menu.value=''
     }

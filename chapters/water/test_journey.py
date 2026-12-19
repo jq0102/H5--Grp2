@@ -6,8 +6,9 @@ URL = os.getenv("H5_URL", "http://127.0.0.1:3100/").rstrip("/") + "/"
 CHROME = os.getenv("CHROMIUM", "/usr/bin/chromium")
 
 
-def journey(browser, width, height, touch):
-    page = browser.new_page(viewport=dict(width=width, height=height),
+def journey(browser, width, height, touch, page=None):
+    resume_fixture = page is None
+    page = page or browser.new_page(viewport=dict(width=width, height=height),
                             has_touch=touch, reduced_motion="reduce")
     page.set_default_timeout(15000)
     errors = []
@@ -85,12 +86,13 @@ def journey(browser, width, height, touch):
         press(".play")
         page.wait_for_function("document.querySelector('audio').currentTime>41")
 
-    # Resume a normal save immediately after chapter one. No developer jumps.
-    page.add_init_script("""if(!localStorage.getItem('jinze.v2'))localStorage.setItem('jinze.v2',JSON.stringify({
-        version:2,done:['panorama','mapIntro','fair','damaged'],count:1,marks:0,
-        progress:0,opened:true,node:{name:'hub',data:{focus:true}}
-    }))""")
-    page.goto(URL)
+    if resume_fixture:
+        # Resume a normal save immediately after chapter one. No developer jumps.
+        page.add_init_script("""if(!localStorage.getItem('jinze.v2'))localStorage.setItem('jinze.v2',JSON.stringify({
+            version:2,done:['panorama','mapIntro','fair','damaged'],count:1,marks:0,
+            progress:0,opened:true,node:{name:'hub',data:{focus:true}}
+        }))""")
+        page.goto(URL)
     hub(4, "桥与水")
     press("#hub .active")
     wait("[data-stage=river] .note")
@@ -208,6 +210,13 @@ def journey(browser, width, height, touch):
     press(".again")
     press(".confirm button:last-child")
     wait("#guide button")
+    stamps(0)
+    assert page.locator('#guide .locked').count()==3
+    assert page.evaluate("JSON.parse(localStorage['jinze.v2']).marks")==0
+    press('#guide button')
+    hub(0,'桥边寻迹')
+    page.reload()
+    hub(0,'桥边寻迹')
     stamps(0)
     assert not errors, errors
     page.close()

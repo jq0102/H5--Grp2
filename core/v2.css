@@ -39,6 +39,7 @@ body[data-chapter] :is(#panorama-position,#near-position){--rail:#f4e3be;--gold:
 #hub footer{display:flex;justify-content:center;align-items:center;gap:1.3em;font-size:min(1.85dvh,1.45vw)}
 #hub footer span{order:-2}
 #hub #panorama-position{position:static;transform:none;width:32vw;order:-1}
+#hub footer .restart-journey{margin:0;padding:.45em .6em;letter-spacing:.08em;font:inherit;white-space:nowrap}
 #hub footer small{font-size:.94em}
 body[data-chapter] #rotate{z-index:60}
 
