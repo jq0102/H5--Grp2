@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="chapters/wanan/style.css">
 <link rel="stylesheet" href="chapters/restore/style.css">
 <link rel="stylesheet" href="chapters/finale/style.css">
+<link rel="stylesheet" href="core/v2.css">
 <body data-chapter="prologue" data-phase="loading">
 <main id="room" aria-label="画室书案上的白描长卷">
   <div id="mount"></div>
@@ -20,26 +21,14 @@
 <canvas id="ink" aria-hidden="true" hidden></canvas>
 <div id="grain"></div>
 <section role="dialog" id="guide" aria-label="采风引导" hidden>
-  <article>
-    <h1>【你的身份】</h1>
-    <p>你是一位受邀绘制金泽古镇长卷的画家。</p>
-  </article>
-  <article>
-    <h1>【故事背景】</h1>
-    <p>金泽素以古桥闻名。</p>
-    <p>你查阅了大量资料，描绘出一座座古桥、河道和沿岸屋舍。</p>
-    <p>可当画作即将完成时，</p>
-    <p>你却发现：画里的建筑清晰可见，整座古镇却显得空荡荡的。</p>
-    <p>明明已经画出了金泽，为什么这幅画还是少了些什么？</p>
-  </article>
-  <article>
-    <h1>【你的任务】</h1>
-    <p>沿着古桥的线索，完成三次采风调查，收集三份记忆：</p>
-    <div id="memories"><ul></ul><output aria-label="记忆进度"></output></div>
-    <p>每完成一次探索，画卷就会增添新的内容。</p>
-    <button type="button" disabled>开始采风</button>
-  </article>
+  <small>序章 · 采风任务</small>
+  <h1>桥渡时光</h1>
+  <h2>金泽百态图</h2>
+  <p>你是一位受邀绘制金泽古镇长卷的画家。<br>古桥、河道与屋舍已入画，画中还等待着三份记忆。</p>
+  <div id="memories"><ul></ul><output aria-label="记忆进度"></output></div>
+  <p>沿着长卷探索，收集三份记忆。</p>
+  <button type="button">展开长卷 →</button>
 </section>
 <div id="rotate">请将设备横置，体验横屏长卷</div>
-<script type="module" src="chapters/prologue/index.js?v=finale-1"></script>
+<script type="module" src="chapters/prologue/index.js?v=master-v2"></script>
 </body></html>

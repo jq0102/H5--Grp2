@@ -13,10 +13,8 @@ with sync_playwright() as p:
         page.set_content(Path(sys.argv[1]).read_text(),timeout=120000)
     else:
         page.goto('http://127.0.0.1:3100/index.html')
-    page.click('#unroll')
-    page.wait_for_selector('[data-phase=typing]')
-    page.click('#guide')
     page.click('#guide button')
+    page.click('#hub .active')
     town=page.locator('#town')
     def check_exploring():
         assert town.get_attribute('data-state')=='EXPLORING'
@@ -65,6 +63,7 @@ with sync_playwright() as p:
     assert town.get_attribute('data-state')=='NARRATING'
     assert page.is_hidden('#arrival button')
     print('6 PASS tap')
+    page.click('#arrival')
     page.wait_for_selector('#arrival button')
     assert not page.locator('#arrival .waiting').count()
     assert page.locator('#arrival p').count()==3
@@ -72,6 +71,7 @@ with sync_playwright() as p:
     print('7 PASS narration')
     page.click('#arrival button')
     page.wait_for_selector('[data-state=TRACE_SKETCH]')
+    page.wait_for_selector('[data-state=bridge]')
     assert page.is_visible('#riverside img') and not bar.count()
     assert not errors,errors
     print('8 PASS closeup')

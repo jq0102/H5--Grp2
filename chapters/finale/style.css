@@ -64,3 +64,66 @@ body[data-phase=finale] #rotate{z-index:26}
 .caption-exit[data-origin=restore] .oral{width:min(39em,82vw);bottom:5dvh}
 .caption-exit .soundbar button{margin:0;font-size:1em;padding:.45em 1.25em}
 .caption-exit .soundbar :is(progress,input){flex:1;width:5em;accent-color:var(--rust)}
+
+/* Exhibition pages share the same paper and ornaments. */
+#finale.exhibition{
+  --jade:#244f45;--filigree:#96845a;
+  background:radial-gradient(ellipse,#fffaf1 12%,#f9f0e4 74%,#f3e6d6);
+  color:#3e4036;font-size:min(2.1dvh,1.6vw)
+}
+#finale.exhibition:before{opacity:.065}
+#finale.exhibition .mounted{z-index:1}
+#finale.exhibition :is(header,footer,.reflection){z-index:2}
+/* Keep both animated backgrounds on the persistent scenery across all three stages. */
+#finale.exhibition .landscape::before,#finale.exhibition .landscape::after{
+  content:"";position:absolute;pointer-events:none;background:center/contain no-repeat
+}
+#finale.exhibition .landscape::before{
+  top:-1vh;left:-1vw;width:min(37vw,65vh);aspect-ratio:726/253;background-image:url(assets/sakura-left.gif)
+}
+#finale.exhibition .landscape::after{
+  bottom:-.6vh;right:-2vw;width:min(32vw,55vh);aspect-ratio:724/241;background-image:url(assets/sakura-right.gif)
+}
+#finale.exhibition .reflection{
+  top:63%;height:35%;width:74%;padding:0;background:none;
+  left:13%;transform:none;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:.36dvh;font-size:min(2.02dvh,1.58vw);letter-spacing:.06em;line-height:1.46
+}
+#finale.exhibition .reflection p{margin:0;text-wrap:balance}
+#finale.exhibition .reflection p:last-of-type{color:#a13221;font-size:1.14em;margin:.24em auto}
+#finale.exhibition :is(.reflection:has(p:nth-of-type(3)) p:nth-of-type(2),.maxim){
+ color:var(--jade);font:600 1.34em/1.4 "Kaiti SC",KaiTi,var(--serif);letter-spacing:.08em
+}
+#finale.exhibition :is(.reflection:has(p:nth-of-type(3)) p:nth-of-type(2),.maxim):after{
+ content:"";display:block;margin:.63dvh auto;width:15em;height:.62em;
+ background:linear-gradient(90deg,transparent,var(--filigree)) left center/43% 1px no-repeat,
+ linear-gradient(90deg,var(--filigree),transparent) right center/43% 1px no-repeat,
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 16'%3E%3Cpath fill='none' stroke='%2396845a' d='M1 8Q14 -3 24 8Q14 19 1 8M49 8Q36 -3 26 8Q36 19 49 8M17 8L25 1L33 8L25 15Z'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#finale.exhibition .landscape{
+ position:absolute;inset:0;background:url(assets/ridges.svg) center/100% 100% no-repeat;pointer-events:none;opacity:.72
+}
+#finale.exhibition :is(.again,.reflection button,header h2,header span){
+ display:block;margin:1.15dvh auto 0;width:27dvh;padding:0;line-height:5.7dvh;
+ background:url(assets/cartouche.svg) center/100% 100% no-repeat;clip-path:none;
+ color:var(--jade);font-size:2.53dvh;font-weight:600;letter-spacing:.18em;text-indent:.18em
+}
+#finale.exhibition :is(.again,.reflection button):after{display:none}
+#finale.exhibition :is(.again,.reflection button):hover{filter:brightness(1.04) drop-shadow(0 2px 3px #63533333)}
+#finale.exhibition header{top:8%;color:var(--jade)}
+#finale.exhibition header h2:first-child{
+ font:600 4.5dvh/7.65dvh "Kaiti SC",KaiTi,var(--serif);
+ width:44dvh;letter-spacing:.12em;margin:0 auto .65dvh
+}
+#finale.exhibition header p span:only-child{flex:none;margin:0;font-size:2.9dvh}
+#finale.exhibition .reflection:not(:has(p:nth-of-type(3))){padding-top:2dvh;gap:2.5dvh;box-sizing:border-box}
+#finale.exhibition .reflection:not(:has(p:nth-of-type(3))) p{max-width:29em;line-height:1.8}
+#finale.exhibition header p{display:flex;width:fit-content;margin:auto;align-items:center;justify-content:center;gap:.7em;font-size:1.24em;letter-spacing:.33em}
+#finale.exhibition header p:before,#finale.exhibition header p:after{
+ content:"";width:4.2em;height:1.1em;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24'%3E%3Cpath fill='none' stroke='%238a865e' stroke-width='1.25' d='M0 14H57C67 14 72 1 83 2C95 2 97 15 87 15C78 15 81 6 87 9M32 18H67C79 18 83 26 99 15M52 11C65 -4 73 4 65 8L59 10'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#finale.exhibition header p:after{transform:scaleX(-1)}
+#finale.exhibition footer{height:35%;bottom:1%;align-content:start;gap:1.7dvh}
+#finale.exhibition .maxim:after{margin:1.55dvh auto .65dvh}
+#finale.exhibition .sources{color:#5c6f61;font-size:.93em;padding:.28em .9em}

@@ -1,3 +1,4 @@
+import {AncientBook,narrate,paragraphs} from '../../core/book.js'
 import {explore} from '../bridge/panorama.js?v=bridge-tap-1'
 import {interview} from './interview.js'
 import {gallery} from './gallery.js'
@@ -24,12 +25,6 @@ export function registerFair(ctx){
     enterFair(ctx)
     return true
   }
-  document.addEventListener('next-section',event=>{
-    if(event.detail!=='old-street'||nav.node.name!=='summary')return
-    nav.node.data.read=true
-    nav.checkpoint('fair')
-    enterFair(ctx,document.getElementById('wanan'))
-  },{signal:nav.signal})
   return false
 }
 
@@ -67,33 +62,9 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     await motion(el,[{opacity:1},{opacity:0}],540)
     el.remove()
   }
-  async function speak(panel,lines,read){
-    let skip=read||reduced()
-    panel.onclick=()=>{skip=true;typing.stop()}
-    const rows=lines.map(line=>{
-      const p=document.createElement('p')
-      for(const ch of line){
-        const s=document.createElement('span')
-        s.className='waiting'
-        s.textContent=ch
-        p.append(s)
-      }
-      panel.append(p)
-      return p
-    })
-    for(const row of rows){
-      for(const s of row.children){
-        if(signal.aborted)return
-        s.className=''
-        if(!skip){
-          typing.key(s.textContent)
-          await wait(timing.character)
-        }
-      }
-      typing.stop()
-      if(!skip)await wait(320)
-    }
-    panel.onclick=null
+  function speak(panel,lines,read){
+    if(panel.matches('.fair-intro,.discovery'))AncientBook(panel)
+    return narrate(panel,paragraphs(panel,lines),{nav,typing,timing,reduced,read})
   }
   async function intro(){
     if(!node.data.read)await wait(1000)
@@ -184,10 +155,15 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
       oral()
     }
   }
-  function oral(){
+  async function oral(){
     enablePan(false)
     typing.stop()
-    interview(root,nav,fairAsset('resident.mp3'),()=>{
+    const file=fairAsset('resident.mp3')
+    const blob=await fetch(file,{signal}).then(r=>r.ok?r.blob():null).catch(()=>null)
+    if(signal.aborted)return
+    const url=blob?URL.createObjectURL(blob):file
+    if(blob)cleanup(()=>URL.revokeObjectURL(url))
+    interview(root,nav,url,()=>{
       stopPan()
       next('comparison')
       showGallery()

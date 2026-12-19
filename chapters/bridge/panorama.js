@@ -68,7 +68,7 @@ export function explore(town,image,reduced,outline,onBridgeTap,snapshot={}){
   function down(e){
     if(locked || !e.isPrimary || e.button!==0 || drag) return
     stop()
-    town.setPointerCapture(e.pointerId)
+    if(!e.target.closest('button'))town.setPointerCapture(e.pointerId)
     if(e.target===path) path.classList.add('pressed')
     drag={hit:e.target===path,originX:e.clientX,originY:e.clientY,id:e.pointerId,x:e.clientX,time:e.timeStamp,speed:0}
   }
@@ -78,6 +78,7 @@ export function explore(town,image,reduced,outline,onBridgeTap,snapshot={}){
   function move(e){
     if(drag?.id!==e.pointerId) return
     if(!drag.sliding && withinTap(e)) return
+    if(!drag.sliding)town.setPointerCapture(e.pointerId)
     drag.sliding=true
     path.classList.remove('pressed')
     moved=true
@@ -91,6 +92,9 @@ export function explore(town,image,reduced,outline,onBridgeTap,snapshot={}){
     if(drag?.id!==e.pointerId) return
     const {speed,time,hit,sliding}=drag
     const tapped=hit && !sliding && withinTap(e) && document.elementFromPoint(e.clientX,e.clientY)===path
+    if(sliding)town.addEventListener('click',block,{capture:true,once:true})
+    function block(event){event.stopPropagation()}
+    setTimeout(()=>town.removeEventListener('click',block,true),0)
     drag=null
     path.classList.remove('pressed')
     if(tapped) onBridgeTap()

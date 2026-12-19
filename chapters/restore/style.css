@@ -43,8 +43,7 @@ body[data-phase=restore] #panorama-position {z-index:10}
 #restore .award img {display:block;margin:.4em auto;width:5.6em}
 #restore .award strong {color:var(--rust);font-size:1.3em;letter-spacing:.12em}
 #restore .award:not(.waiting) img {animation:seal-fall 1.25s both}
-#restore .award:not(.waiting) :is(strong,p) {animation:paper-in .7s .95s both}
-#restore .award:not(.waiting) button {animation:paper-in .6s 1.65s both}
+#restore .award:not(.waiting) strong {animation:paper-in .7s .95s both}
 @keyframes seal-fall {
   0% {transform:translateY(-.65em) scale(1.24);filter:grayscale(1);opacity:0}
   40% {filter:grayscale(.8);opacity:.75}

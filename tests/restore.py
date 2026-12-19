@@ -15,11 +15,11 @@ with sync_playwright() as pw:
         click('.dots button:nth-of-type(2)')
         click('.dots button:nth-of-type(3)')
         click('.ending button')
-        page.wait_for_selector('#restore .hint')
+        page.wait_for_selector('#hub .done')
         click('#step-back')
         page.wait_for_selector('.ending button')
-        assert page.inner_text('.dots span') == '3/3'
-        click('.ending button')
+        assert page.inner_text('.dots span').endswith('3/3')
+        page.select_option('#jump','damaged')
         page.wait_for_selector('#restore .hint')
         page.mouse.move(380, 245)
         page.mouse.down()
@@ -29,6 +29,7 @@ with sync_playwright() as pw:
         assert page.eval_on_selector('#panorama-position', 'e=>+e.value>0')
         page.eval_on_selector('#panorama-position', 'e=>{e.value=0;e.dispatchEvent(new Event("input"))}')
         (page.touchscreen.tap if touch else page.mouse.click)(340, 220)
+        click('.discovery button')
         page.wait_for_selector('.oral')
         assert page.inner_text('output') == '0/3'
         assert page.eval_on_selector('audio','e=>e.paused')

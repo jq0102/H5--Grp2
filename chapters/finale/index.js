@@ -1,3 +1,5 @@
+import {FinaleLayout} from './layout.js'
+import {AncientBook,narrate} from '../../core/book.js'
 import {compose,scrollView} from './scroll.js'
 import {interview} from '../fair/interview.js'
 import {voice} from './cues.js'
@@ -6,7 +8,7 @@ import {wash} from '../prologue/ink.js'
 
 export const finaleLabels={
   studioEnd:'终章画室',stamping:'三枚印章盖印',flow:'全卷色彩贯通',voice:'最终长卷及采访',
-  insight:'终章感悟',finished:'绘制完成',references:'参考文献'
+  epilogue:'采访后旁白',insight:'终章感悟',finished:'绘制完成',references:'参考文献'
 }
 const narration=[
   '农历三月廿八、九月重阳，至今仍有本地老人前往烧香。',
@@ -23,36 +25,19 @@ const thoughts=[
 export function registerFinale(ctx){
   const {nav,memory}=ctx
   const preview=nav.node.data.preview===true&&!!document.getElementById('jump')
-  if(Object.hasOwn(finaleLabels,nav.node.name)||nav.node.name==='epilogue'){
+  if(Object.hasOwn(finaleLabels,nav.node.name)){
     if(!preview&&memory.count!==3)return false
     enter({...ctx,preview})
     return true
   }
   document.addEventListener('next-section',e=>{
-    if(e.detail==='chapter-three-complete'&&memory.count===3)nav.go('studioEnd')
+    if(e.detail==='chapter-three-complete'&&memory.count===3)nav.go('hub',{focus:true})
   },{signal:nav.signal})
   return false
 }
 
-function sealSound(nav){
-  const Engine=window.AudioContext||window.webkitAudioContext
-  if(!Engine)return ()=>{}
-  const audio=new Engine()
-  nav.cleanup(()=>audio.close())
-  return ()=>{
-    audio.resume()
-    for(const [hz,level,length] of [[138,.16,.29],[390,.042,.83],[585,.019,1.1]]){
-      const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime
-      osc.frequency.setValueAtTime(hz,now)
-      osc.frequency.exponentialRampToValueAtTime(hz*.75,now+.12)
-      gain.gain.setValueAtTime(level,now)
-      gain.gain.exponentialRampToValueAtTime(.0001,now+length)
-      osc.connect(gain).connect(audio.destination)
-      osc.start()
-      osc.stop(now+length)
-    }
-  }
-}
+import {mix} from '../../core/sound.js'
+import {state,save} from '../../core/journey.js'
 
 async function enter(ctx){
   const {nav,typing,config,reduced,background,closedImage,preview,memory}=ctx
@@ -60,7 +45,7 @@ async function enter(ctx){
   const root=document.createElement('div')
   root.id='finale'
   const wait=ms=>new Promise(resolve=>nav.later(resolve,reduced()?0:ms))
-  let frame,sound
+  let frame
   cleanup(()=>{cancelAnimationFrame(frame);root.remove()})
   function animate(ms,draw){
     return new Promise(resolve=>{
@@ -95,7 +80,7 @@ async function enter(ctx){
   studio.hidden=false
   studio.className='studio'
   root.append(studio)
-  const panel=add('section','instructions')
+  const panel=AncientBook(add('section','instructions'))
   const copy=['你带着三份记忆，回到了画案前。','将收集到的印章，盖回画卷的留白处。']
   const rows=copy.map(s=>add('p','',panel,s))
   const tray=add('div','tray',panel)
@@ -124,6 +109,7 @@ async function enter(ctx){
   root.dataset.stage=node.name
   document.body.append(root)
   const view=scrollView(ctx,root,panel,painting,marks)
+  const exhibition=FinaleLayout(root,view,add)
   const cur=document.createElement('canvas')
   cur.width=16+Math.round(46*closedImage.naturalWidth/closedImage.naturalHeight)
   cur.height=62
@@ -133,7 +119,7 @@ async function enter(ctx){
   c.drawImage(closedImage,8,8,cur.width-16,46)
   tray.style.setProperty('--cursor','url("'+cur.toDataURL()+'") '+Math.floor(cur.width/2)+' 10,pointer')
 
-  let count=node.data.count??(['studioEnd','stamping'].includes(node.name)?0:3)
+  let count=(!preview&&['studioEnd','stamping'].includes(node.name)?state.marks:null)??node.data.count??(['studioEnd','stamping'].includes(node.name)?0:3)
   function update(){
     status.textContent='记忆收集 '+(preview?3:memory.count)+'/3　　盖印进度：'+count+'/3'
     marks.forEach((m,i)=>m.hidden=i>=count)
@@ -145,12 +131,8 @@ async function enter(ctx){
     panel.style.visibility='hidden'
     tray.classList.add('waiting')
     status.classList.add('waiting')
-    const letters=rows.flatMap(row=>{
-      const chars=[...row.textContent]
-      row.replaceChildren()
-      return chars.map(ch=>add('span','waiting',row,ch))
-    })
     if(!reduced()){
+      mix.effect('ink')
       const ink=add('canvas','ink')
       studio.style.opacity=0
       root.querySelector('.mounted').style.opacity=0
@@ -163,19 +145,9 @@ async function enter(ctx){
     await wait(1000)
     panel.style.visibility=''
     panel.classList.add('appear')
-    let skip=reduced()
-    panel.onclick=()=>{skip=true;typing.stop()}
-    for(const el of letters){
-      if(signal.aborted)return
-      el.className=''
-      if(!skip){
-        typing.key(el.textContent)
-        await wait(config.timing.guide.character)
-      }
-    }
-    panel.onclick=null
-    typing.stop()
-    next('stamping',{count:0})
+    await narrate(panel,rows,{nav,typing,timing:config.timing.guide,reduced})
+    if(signal.aborted)return
+    next('stamping',{count})
     tray.className='tray appear'
     status.className='appear'
     update()
@@ -183,7 +155,7 @@ async function enter(ctx){
   buttons.forEach((b,i)=>b.onclick=async()=>{
     if(i!==count||b.disabled)return
     buttons.forEach(item=>item.disabled=true)
-    sound??=sealSound(nav)
+    mix.effect('lift')
     const img=b.firstChild,mark=marks[i]
     mark.style.visibility='hidden'
     mark.hidden=false
@@ -205,7 +177,7 @@ async function enter(ctx){
       {transform:over,filter:shadow,offset:.78},{transform:over,offset:.89},{transform:press}
     ],{duration:1400,easing:'ease-in-out',fill:'forwards'}).finished
     if(signal.aborted)return
-    sound()
+    mix.effect('stamp')
     mark.style.visibility=''
     mark.classList.add('appear')
     await wait(190)
@@ -215,10 +187,11 @@ async function enter(ctx){
     fly.remove()
     img.style.visibility=''
     nav.node.data.count=++count
+    if(!preview){state.marks=count;save()}
     update()
     if(count===3){
       await wait(500)
-      nav.node.data.count=2
+      nav.node.data.count=3
       next('flow')
       flow()
     }
@@ -230,6 +203,7 @@ async function enter(ctx){
     }
     await fade(panel)
     if(signal.aborted)return
+    mix.effect('colour')
     await animate(4500,t=>{
       view.reveal(t)
       if(t>.54&&!root.classList.contains('gallery')){
@@ -262,8 +236,9 @@ async function enter(ctx){
     reading(false)
   }
   async function reading(last){
-    view.show('reading')
+    exhibition()
     const paper=add('div','reflection')
+    if(!reduced())paper.animate([{opacity:0},{opacity:1}],500)
     const lines=(last?thoughts:narration).map(text=>add('p','waiting',paper,text))
     const button=add('button','waiting',paper,'继续')
     function reveal(){
@@ -271,7 +246,7 @@ async function enter(ctx){
       button.className='appear'
       paper.onclick=null
     }
-    paper.onclick=reveal
+    if(!last)paper.onclick=reveal
     button.onclick=async e=>{
       e.stopPropagation()
       button.disabled=true
@@ -281,14 +256,16 @@ async function enter(ctx){
         next('insight')
         return reading(true)
       }
-      view.transition(true)
-      view.show('final')
-      await wait(1700)
-      view.transition(false)
+      await wait(450)
       await view.roll(animate,wait)
       if(signal.aborted)return
       next('finished')
       complete()
+    }
+    if(last){
+      await narrate(paper,lines,{nav,typing,reduced})
+      if(!signal.aborted)button.className='appear'
+      return
     }
     for(const p of lines){
       if(!paper.onclick)return
@@ -298,10 +275,9 @@ async function enter(ctx){
     reveal()
   }
   function complete(){
-    const title=add('header','appear')
-    add('h2','',title,'《金泽百态图》')
-    add('p','',title,'—— 绘制完成 ——')
+    exhibition()
     const footer=add('footer','appear')
+    add('p','maxim',footer,thoughts[1])
     add('button','again',footer,'重新游览').onclick=()=>{
       const dialog=add('dialog','confirm')
       add('p','',dialog,'确定重新游览？本轮探索与记忆进度将清空。')
@@ -336,8 +312,8 @@ async function enter(ctx){
   }
   if(['studioEnd','stamping','flow'].includes(node.name)){
     view.reveal(0)
-    if(node.name==='studioEnd')welcome()
-    if(node.name==='flow')flow()
+    if(node.name==='studioEnd'&&count<3)welcome()
+    if(node.name==='flow'||count===3)flow()
     return
   }
   panel.remove()

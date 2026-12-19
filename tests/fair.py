@@ -60,14 +60,14 @@ with sync_playwright() as pw:
         assert page.evaluate('saved.paused')
         stationary=page.locator('.today').bounding_box()
         swipe('.strip')
-        page.wait_for_function("document.querySelector('.dots span').textContent==='2/3'")
+        page.wait_for_function("document.querySelector('.dots span').textContent.endsWith('2/3')")
         click('.strip')
         click('.fair-zoom button')
         click('.today')
         click('.fair-zoom button')
-        assert not page.is_visible('.ending')
+        assert page.is_disabled('.ending button')
         click('.dots button:nth-of-type(3)')
-        page.wait_for_selector('.ending button')
+        page.wait_for_selector('.ending button:enabled')
         assert page.locator('.today').bounding_box()==stationary
         assert page.inner_text('output')=='0/3' and not errors,errors
         print('PASS touch=',touch,flush=True)
