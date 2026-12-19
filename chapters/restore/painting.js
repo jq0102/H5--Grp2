@@ -1,3 +1,6 @@
+import {waterRule} from '../water/layers.js'
+import {marketRule} from '../market/layers.js'
+
 export const temple='M145 152 Q165 201 205 100 L400 118 Q450 210 505 165 Q495 215 457 220 V326 L212 334 V218 Q150 209 145 152Z M65 208 L144 222 L182 228 L213 260 V340 L129 351 L44 350 L44 270 L4 265 Z M465 228 L572 222 L600 260 L590 330 L466 326Z'
 const precinct=new Path2D(`M0 0 H530 V45 L383 45 L284 73 L230 51 L142 96 L141 171
  L198 92 L403 112 L506 160 L506 205 L532 118 H542 V207
@@ -126,7 +129,7 @@ async function templeLayer(){
   }
 }
 
-export const restorations=[{when:event=>event==='temple',load:templeLayer}]
+export const restorations=[{when:event=>event==='temple',load:templeLayer},waterRule,marketRule]
 // Replay previews only the chapter being restored. Normal renders compose all earned layers.
 export async function painting(canvas,line,memory,preview=-1){
   canvas.width=canvas.naturalWidth=2172
