@@ -277,7 +277,7 @@ async function enter(ctx){
   function complete(){
     exhibition()
     const footer=add('footer','appear')
-    add('p','maxim',footer,thoughts[1])
+    add('p','maxim',footer,'长卷至此绘成，桥上的故事仍在继续。')
     add('button','again',footer,'重新游览').onclick=()=>{
       const dialog=add('dialog','confirm')
       add('p','',dialog,'确定重新游览？本轮探索与记忆进度将清空。')
