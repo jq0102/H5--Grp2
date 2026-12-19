@@ -1,0 +1,144 @@
+body[data-chapter=bridge]:is([data-phase=water],[data-phase=market]) #panorama-position {z-index:10}
+.journey:is([data-chapter=water],[data-chapter=market]) {
+  position:fixed;inset:0;z-index:9;overflow:hidden;text-align:center;
+  background:#efe5cb;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  --bronze:#674726;--lacquer:#953b24;--wave:#1b767b;
+  --tissue:linear-gradient(#fff8e9f5,#faefd7f5),var(--grain);
+  --border:1px solid #aa784b7d;
+  --shadow:0 4px 20px #43210638;
+}
+[data-chapter] .journey :is(.land,.plate,.diagram,.diagram img,.return) {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover
+}
+[data-chapter] .journey .land {overflow:hidden;touch-action:none}
+[data-chapter] .journey img {pointer-events:none}
+[data-chapter] .journey .land,.journey[data-chapter] .note {animation:paper-in .55s}
+[data-chapter] .journey .explore-layer path {
+  cursor:pointer;fill:#a1ece8;stroke:none;outline:none;fill-opacity:.028
+}
+[data-chapter] .journey .explore-layer path:is(:hover,:focus-visible,.pressed) {fill-opacity:.21}
+[data-chapter] .journey .explore-layer g {pointer-events:none;fill:none;stroke:#fff7c9;stroke-width:3;filter:drop-shadow(0 0 5px var(--wave))}
+[data-chapter] .journey .explore-layer circle:first-child {animation:water-ring 2.3s ease-out infinite}
+[data-chapter] .journey .explore-layer circle:last-child {stroke-width:1;fill:#fff7c9}
+@keyframes water-ring {0%{scale:.6;opacity:1}100%{scale:2;opacity:0}}
+[data-chapter] .journey .note,[data-chapter] .journey .notice {
+  top:48%;width:min(37em,85vw);height:auto;padding:1.6em 2em;
+  text-wrap:balance;gap:.15em;line-height:1.7;font-size:clamp(13px,min(2.26dvh,1.8vw),27px);
+}
+[data-chapter] .journey .typing {cursor:pointer}
+[data-chapter] .journey .high {top:9%;transform:translateX(-50%)}
+[data-chapter] .journey .low {top:auto;bottom:4.5%;transform:translateX(-50%)}
+[data-chapter] .journey .advance {letter-spacing:.15em;font-size:1.05em;padding:.45em 1.6em}
+[data-chapter] .journey :is(.skip,.plain,.inspect,.restart,.rewind,.forward) {
+  margin:0;background:none;clip-path:none;padding:.35em .8em;color:var(--rust);font:inherit;letter-spacing:.065em
+}
+[data-chapter] .journey :is(.skip,.plain,.inspect,.restart,.rewind,.forward):after {display:none}
+[data-chapter] .journey .skip {
+  position:absolute;z-index:6;bottom:4dvh;right:1.3vw;
+  color:var(--bronze);font-size:clamp(13px,1.75vh,20px);letter-spacing:.08em;
+  background:#fff4dcd9;box-shadow:0 2px 9px #51341124;border:var(--border);padding:.44em .84em
+}
+[data-chapter] .journey:has(.conclusion) .skip {display:none}
+[data-chapter] .journey .review {position:absolute;bottom:max(9%,54px);right:3vw;letter-spacing:.1em;padding-inline:1.2em}
+[data-chapter] .journey .prize {width:min(36em,88vw);top:47%}
+[data-chapter] .journey .prize>img {width:5.6em;animation:seal-fall 1.25s both}
+[data-chapter] .journey .prize strong {color:var(--rust);font-size:1.32em;letter-spacing:.12em}
+[data-chapter] .journey .prize strong+p {margin-bottom:.6em;color:var(--bronze)}
+[data-chapter] .journey .inspect {font-size:.88em}
+[data-chapter] .journey .photos {
+  margin:0;padding:.64em .64em .12em;background:var(--tissue);box-shadow:0 8px 38px #36220e60
+}
+[data-chapter] .journey .print {display:grid;place-items:center}
+[data-chapter] .journey .print img {display:block;pointer-events:auto;cursor:pointer;object-fit:contain;max-width:100%;max-height:100%}
+[data-chapter] .journey figcaption {
+  display:flex;align-items:center;justify-content:space-between;gap:.2em;color:var(--bronze);font-size:.92em
+}
+[data-chapter] .journey figcaption button {font-size:1.65em;line-height:1;padding:.25em .6em}
+[data-chapter] .journey .oral {
+  position:absolute;left:50%;transform:translateX(-50%);bottom:4dvh;box-sizing:border-box;
+  width:min(52em,72vw);padding:.85em 1.25em;background:var(--tissue);outline:var(--border);
+  outline-offset:-5px;box-shadow:var(--shadow);transition:opacity .45s;z-index:2
+}
+[data-chapter] .journey .soundbar {display:flex;align-items:center;gap:.65em;font-size:clamp(10px,min(1.45vw,2dvh),22px);white-space:nowrap}
+[data-chapter] .journey .speaker {display:flex;align-items:center;gap:.5em;letter-spacing:.13em;font-weight:bold}
+[data-chapter] .journey .speaker svg {width:1.5em;stroke:#9a482b;stroke-width:2.4;stroke-linecap:round}
+[data-chapter] .journey .subtitle {
+  box-sizing:content-box;height:3.5em;display:grid;align-content:center;line-height:1.65;font-size:1.2em;
+  padding:.2em 0 .5em;border-bottom:1px solid #ad8a5866;margin-bottom:.6em
+}
+[data-chapter] .journey .oral:not(.playing) .subtitle {visibility:hidden}
+[data-chapter] .journey .oral:not(.playing) {background:none;box-shadow:none;outline:none;pointer-events:none}
+[data-chapter] .journey .oral:not(.playing) .soundbar {pointer-events:auto;position:relative;isolation:isolate}
+[data-chapter] .journey .oral:not(.playing) .soundbar:before {
+  content:"";position:absolute;inset:-1em -1.6em;z-index:-1;background:var(--tissue);
+  outline:var(--border);outline-offset:-5px;box-shadow:var(--shadow)
+}
+[data-chapter] .journey .oral.playing {animation:paper-in .45s}
+[data-chapter] .journey .oral input {width:0;min-width:2em;flex:1;accent-color:var(--rust);cursor:pointer;touch-action:none}
+[data-chapter] .journey .oral time {font-variant-numeric:tabular-nums}
+[data-chapter] .journey .play {margin:0;letter-spacing:.1em;font-size:1em;padding:.4em 1.15em}
+[data-chapter] .journey .soundbar :is(.restart,.rewind,.forward) {padding:.55em .18em;letter-spacing:.02em}
+[data-chapter] .journey .soundbar input.loudness {flex:0 1 4.5em}
+[data-chapter] .journey .soundbar button:after {display:none}
+@media(max-width:800px){
+  [data-chapter] .journey .soundbar {gap:.42em}
+  [data-chapter] .journey .speaker {letter-spacing:0}
+  [data-chapter] .journey .speaker svg {display:none}
+  [data-chapter] .journey .play {padding-inline:.65em}
+}
+[data-chapter=water] .map {position:absolute;inset:0;overflow:hidden;animation:river-unfold 1.2s ease-out}
+@keyframes river-unfold {from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+[data-chapter=water] .map .plate {object-position:50% 60%}
+[data-chapter=water] .map span {
+  position:absolute;padding:.26em .8em;color:#225e62;font-weight:700;font-size:1.18em;letter-spacing:.24em;
+  box-shadow:var(--shadow);background:var(--tissue);outline:var(--border);outline-offset:-3px
+}
+[data-chapter=water] .map .north {top:25%;left:7%;writing-mode:vertical-rl;padding:.7em .35em}
+[data-chapter=water] .map .east {top:58%;left:46%;transform:translate(-50%,-50%)}
+[data-chapter=water] .ripples {
+  position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#46d3ec57,transparent 72%);
+  animation:river-spread 1.9s ease-out both
+}
+[data-chapter=water] .ripples:before,[data-chapter=water] .ripples:after {
+  content:'';position:absolute;top:64%;left:48%;width:32vw;height:14vw;border-radius:100%;
+  border:2px solid #e8ffffaa;box-shadow:0 0 2vw #67f2ff,inset 0 0 1.6vw #32c7ef88;
+  animation:river-circle 1.75s ease-out both
+}
+[data-chapter=water] .ripples:after {animation-delay:.26s}
+@keyframes river-circle {from{transform:translate(-50%,-50%) scale(.05)}to{transform:translate(-50%,-50%) scale(4);opacity:0}}
+@keyframes river-spread {0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+[data-chapter=water] .return {animation:water-return 1.35s both}
+@keyframes water-return {0%,100%{opacity:0}30%,75%{opacity:1}}
+[data-chapter=water] .diagram {background:#faf7ec}
+[data-chapter=water].journey .diagram img {object-fit:contain;object-position:right center;opacity:0;transition:opacity .65s}
+[data-chapter=water][data-stage=route] .note.low {
+  top:53%;left:3%;bottom:auto;transform:translateY(-50%);width:min(24em,34vw);padding:1.7em 2em;
+  font-size:min(2.25dvh,1.7vw)
+}
+[data-chapter=water][data-stage=route] .note .advance {padding-inline:1em;white-space:nowrap}
+[data-chapter=water].journey .diagram .shown {opacity:1}
+[data-chapter=water] .route {
+  position:absolute;top:5%;left:50%;translate:-50% 0;background:var(--tissue);box-shadow:var(--shadow);white-space:nowrap;
+  padding:.22em 1.1em;outline:var(--border);outline-offset:-4px
+}
+[data-chapter=water] .route button {color:var(--bronze);padding:.55em 1.45em}
+[data-chapter=water] .route button+button:before {content:'→';position:absolute;left:-.45em;color:var(--rule)}
+[data-chapter=water] .route [aria-pressed=true] {color:var(--rust);font-weight:700;text-decoration:underline;text-underline-offset:.35em}
+[data-chapter=water]:is([data-stage=boatStory],[data-stage=stepsStory]) > :is(.land,.plate) {filter:brightness(.64) saturate(.8)}
+[data-chapter=water]>.photos {position:absolute;left:50%;top:36%;transform:translate(-50%,-50%)}
+[data-chapter=water] .print {width:min(65vw,38em);height:50dvh}
+[data-chapter=water] .print img {width:100%;height:50dvh}
+@media(max-height:560px){
+  [data-chapter] .journey .note {font-size:min(3dvh,2.12vw);padding:1.45em 2.25em;line-height:1.48}
+  [data-chapter] .journey .high {top:13%}
+  [data-chapter] .journey .oral {font-size:min(2.75dvh,1.78vw);bottom:3%}
+  [data-chapter] .journey .prize>img {width:4em}
+  [data-chapter=water] .route {font-size:2.9dvh}
+  [data-chapter=water][data-stage=route] .note.low {font-size:min(3dvh,1.8vw)}
+  [data-chapter=water]>.photos {font-size:2.8dvh;top:33%}
+  [data-chapter=water] .print,[data-chapter=water] .print img {height:45dvh}
+}
+@media(prefers-reduced-motion:reduce){
+  .journey[data-chapter] * {animation:none!important;transition:none!important}
+  [data-chapter=water] .ripples {display:none}
+}

@@ -1,3 +1,4 @@
-// Register delivered water / market adapters here, in chapter order.
-// Keep entries absent until their scenes and restoration layers are available.
-export const partners=[]
+import {water} from './water/index.js'
+import {market} from './market/index.js'
+
+export const partners=[water,market]
