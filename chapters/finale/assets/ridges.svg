@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#737660" stop-opacity=".33"/><stop offset="1" stop-color="#999376" stop-opacity="0"/></linearGradient>
+ <filter id="wash" x="-10%" y="-20%" width="120%" height="140%">
+  <feTurbulence type="fractalNoise" baseFrequency=".046" numOctaves="4" seed="9" result="grain"/>
+  <feDisplacementMap in="SourceGraphic" in2="grain" scale="27" xChannelSelector="R" yChannelSelector="G"/>
+ </filter>
+ <path id="ridge" d="M-35 20Q-8 43 18 24L35 25Q64 46 74 72L103 82Q123 112 149 103L172 98L196 112Q242 175 309 188H-35Z"/>
+</defs>
+<g fill="url(#mist)" filter="url(#wash)">
+ <use href="#ridge" transform="translate(0 402)"/>
+ <use href="#ridge" transform="translate(0 470) scale(.66)"/>
+ <use href="#ridge" transform="translate(1600 147) scale(-.87 1.05)"/>
+ <use href="#ridge" transform="translate(1600 221) scale(-.52 .71)"/>
+ <use href="#ridge" transform="translate(0 815) scale(.83 .72)"/>
+ <use href="#ridge" transform="translate(1090 826) scale(.8 .59)"/>
+ <use href="#ridge" transform="translate(1100 827) scale(-.54 .54)"/>
+</g></svg>

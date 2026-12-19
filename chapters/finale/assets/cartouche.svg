@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 54" preserveAspectRatio="none">
+<defs><path id="rim" d="M20 2H240Q248 2 250 10C263 15 263 39 250 44Q248 52 240 52H20Q12 52 10 44C-3 39 -3 15 10 10Q12 2 20 2Z"/></defs>
+<use href="#rim" fill="#faf3e4" stroke="#284d40" stroke-width="1.25"/>
+<use href="#rim" transform="translate(3 3) scale(.977 .889)" fill="none" stroke="#958361" stroke-width=".8"/>
+</svg>

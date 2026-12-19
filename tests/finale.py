@@ -35,8 +35,12 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('.oral audio').currentTime<1")
     page.eval_on_selector('.oral audio','a=>a.currentTime=32')
     page.wait_for_selector('[data-stage=epilogue]')
+    bounds=page.locator(".mounted").bounding_box()
+    page.evaluate("window.scenery=document.querySelector('.landscape')")
     page.tap('.reflection button')
     page.wait_for_selector('[data-stage=insight]')
+    assert bounds==page.locator(".mounted").bounding_box()
+    assert page.evaluate("scenery===document.querySelector('.landscape')")
     page.tap('.reflection button')
     page.tap('.sources')
     assert page.locator('.list a').count()==18

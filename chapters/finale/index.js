@@ -1,3 +1,4 @@
+import {FinaleLayout} from './layout.js'
 import {AncientBook,narrate} from '../../core/book.js'
 import {compose,scrollView} from './scroll.js'
 import {interview} from '../fair/interview.js'
@@ -108,6 +109,7 @@ async function enter(ctx){
   root.dataset.stage=node.name
   document.body.append(root)
   const view=scrollView(ctx,root,panel,painting,marks)
+  const exhibition=FinaleLayout(root,view,add)
   const cur=document.createElement('canvas')
   cur.width=16+Math.round(46*closedImage.naturalWidth/closedImage.naturalHeight)
   cur.height=62
@@ -234,9 +236,9 @@ async function enter(ctx){
     reading(false)
   }
   async function reading(last){
-    if(last)root.classList.add('exhibition')
-    view.show(last?'insight':'reading')
+    exhibition()
     const paper=add('div','reflection')
+    if(!reduced())paper.animate([{opacity:0},{opacity:1}],500)
     const lines=(last?thoughts:narration).map(text=>add('p','waiting',paper,text))
     const button=add('button','waiting',paper,'继续')
     function reveal(){
@@ -254,10 +256,7 @@ async function enter(ctx){
         next('insight')
         return reading(true)
       }
-      view.transition(true)
-      view.show('final')
-      await wait(1700)
-      view.transition(false)
+      await wait(450)
       await view.roll(animate,wait)
       if(signal.aborted)return
       next('finished')
@@ -276,10 +275,7 @@ async function enter(ctx){
     reveal()
   }
   function complete(){
-    root.classList.add('exhibition')
-    const title=add('header','appear')
-    add('h2','',title,'《金泽百态图》')
-    add('p','',title,'绘制完成')
+    exhibition()
     const footer=add('footer','appear')
     add('p','maxim',footer,thoughts[1])
     add('button','again',footer,'重新游览').onclick=()=>{
