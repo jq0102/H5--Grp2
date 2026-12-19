@@ -1,9 +1,6 @@
 import {chapters,memory,state,save} from '../../core/journey.js'
 import {painting} from '../restore/painting.js'
 import {explore} from '../bridge/panorama.js'
-import {openingEase} from '../prologue/opening.js'
-import {config} from '../prologue/config.js'
-import {mix} from '../../core/sound.js'
 
 export async function hub(nav,line,reduced,ink){
   const root=document.createElement('main')
@@ -38,7 +35,6 @@ export async function hub(nav,line,reduced,ink){
   sync()
   nav.cleanup(()=>{observer.disconnect();view.lock();view.dispose();root.remove()})
   if(ink){
-    if(!state.opened)land.style.clipPath='inset(0 100% 0 0)'
     await ink.animate([{opacity:1},{opacity:0}],{duration:550,easing:'ease-out'}).finished
     ink.hidden=true
     if(nav.signal.aborted)return
@@ -46,36 +42,6 @@ export async function hub(nav,line,reduced,ink){
   if(!state.opened){
     state.opened=true
     save()
-    if(!reduced()){
-      mix.effect('unroll')
-      const edge=document.createElement('i')
-      land.append(edge)
-      const shaft=new Image()
-      shaft.src='chapters/prologue/assets/'+config.frame.file
-      edge.append(shaft)
-      bar.disabled=true
-      land.inert=true
-      root.querySelector('footer').style.visibility='hidden'
-      const start=performance.now()
-      await new Promise(resolve=>{
-        function reveal(now){
-          if(nav.signal.aborted)return resolve()
-          const t=Math.min(1,Math.max(0,(now-start)/config.timing.unroll))
-          const width=openingEase(t)*100
-          edge.style.left=width+'%'
-          land.style.clipPath='inset(0 '+(100-width)+'% 0 0)'
-          if(t<1)requestAnimationFrame(reveal)
-          else resolve()
-        }
-        reveal(start)
-      })
-      land.style.clipPath=''
-      root.querySelector('footer').style.visibility=''
-      if(nav.signal.aborted)return
-      edge.remove()
-      bar.disabled=false
-      land.inert=false
-    }
   }
   for(const s of sections){
     const b=document.createElement('button')

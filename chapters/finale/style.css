@@ -72,16 +72,17 @@ body[data-phase=finale] #rotate{z-index:26}
   color:#3e4036;font-size:min(2.1dvh,1.6vw)
 }
 #finale.exhibition:before{opacity:.065}
-#finale.exhibition:after{
-  content:"";position:absolute;inset:0;pointer-events:none;opacity:.76;
-  background:url(assets/plum.svg) left -1vw top -6vh / min(30vw,52vh) auto no-repeat;
-  z-index:0
-}
 #finale.exhibition .mounted{z-index:1}
 #finale.exhibition :is(header,footer,.reflection){z-index:2}
+/* Keep both animated backgrounds on the persistent scenery across all three stages. */
+#finale.exhibition .landscape::before,#finale.exhibition .landscape::after{
+  content:"";position:absolute;pointer-events:none;background:center/contain no-repeat
+}
 #finale.exhibition .landscape::before{
-  content:"";position:fixed;right:-1vw;bottom:-2vh;width:min(22vw,36vh);aspect-ratio:37/30;
-  background:url(assets/plum.svg) center/contain no-repeat;transform:rotate(180deg);opacity:.64;pointer-events:none
+  top:-1vh;left:-1vw;width:min(37vw,65vh);aspect-ratio:726/253;background-image:url(assets/sakura-left.gif)
+}
+#finale.exhibition .landscape::after{
+  bottom:-.6vh;right:-2vw;width:min(32vw,55vh);aspect-ratio:724/241;background-image:url(assets/sakura-right.gif)
 }
 #finale.exhibition .reflection{
   top:63%;height:35%;width:74%;padding:0;background:none;
