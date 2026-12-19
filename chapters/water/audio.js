@@ -67,6 +67,34 @@ export function soundscape({nav,assets}){
       if(effect)start(effect)
     },
     voice(audio,scope){
+      // WebKit can report "playing" with a frozen clock after overlapping seeks.
+      // Retry once at the final position, never after a pause or scene change.
+      let timer,pending=false,overlap=false
+      function cancel(){
+        clearTimeout(timer)
+        pending=overlap=false
+      }
+      audio.addEventListener('seeking',()=>{
+        clearTimeout(timer)
+        overlap=pending
+        pending=true
+      },{signal:scope})
+      audio.addEventListener('seeked',()=>{
+        const check=overlap&&!audio.paused
+        cancel()
+        if(!check)return
+        const at=audio.currentTime
+        timer=setTimeout(()=>{
+          if(audio.paused||audio.ended||audio.seeking||audio.error||document.hidden)return
+          const position=audio.currentTime
+          if(Math.abs(position-at)>.2)return
+          audio.pause()
+          audio.currentTime=position
+          audio.play().catch(()=>{})
+        },800)
+      },{signal:scope})
+      audio.addEventListener('pause',cancel,{signal:scope})
+      scope.addEventListener('abort',cancel,{once:true})
       function end(){
         speaking=false
         if(!signal.aborted)sync(680)

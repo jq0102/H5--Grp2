@@ -63,6 +63,28 @@ def journey(browser, width, height, touch):
         press(".restart")
         page.wait_for_function("document.querySelector('audio').currentTime<1")
 
+    def scrub():
+        page.wait_for_function("document.querySelector('audio').currentTime>.1")
+        page.eval_on_selector(".oral input", """bar=>{
+            for (const value of [.84,.2,.72,.87]){
+                bar.value=value
+                bar.dispatchEvent(new Event('input'))
+            }
+        }""")
+        page.wait_for_function("""()=>{
+            const a=document.querySelector('audio')
+            return !a.seeking && a.currentTime > a.duration*.87+.25
+        }""")
+        press(".play")
+        page.eval_on_selector(".oral input", """bar=>{
+            bar.value=.45
+            bar.dispatchEvent(new Event('input'))
+        }""")
+        page.wait_for_timeout(950)
+        assert page.eval_on_selector("audio", "a=>a.paused && Math.abs(a.currentTime-a.duration*.45)<.1")
+        press(".play")
+        page.wait_for_function("document.querySelector('audio').currentTime>41")
+
     # Resume a normal save immediately after chapter one. No developer jumps.
     page.add_init_script("""if(!localStorage.getItem('jinze.v2'))localStorage.setItem('jinze.v2',JSON.stringify({
         version:2,done:['panorama','mapIntro','fair','damaged'],count:1,marks:0,
@@ -121,6 +143,7 @@ def journey(browser, width, height, touch):
     wait("[data-stage=waterside] .note")
     tap(*point())
     listen(79, "明矾")
+    scrub()
     page.eval_on_selector("audio", "a=>a.currentTime=a.duration-.2")
     wait(".conclusion")
     press(".play")
