@@ -25,18 +25,21 @@ const stories={
     name:'cargo',speech:cargo,backdrop:34,times:[0,25,37,44,58,82],
     photos:[[39,'昔日金泽水运的繁忙景象 · 青浦档案'],[40,'陈家仓库前的陈家码头 · 美篇'],[41,'陈家仓库'],[42,'古镇游船'],[43,'游船运行中'],[44,'游船过桥洞']],
     text:'陈家码头建于清代，为米行装卸专用码头。水运不仅连接了买卖，也维持着古镇的生机。',
-    action:'看看河边的人家',to:'waterside'
   },
   stepsStory:{
     name:'steps',speech:steps,backdrop:45,times:[0,19,40,70],
     photos:[[46,'水桥头 河埠头 · 青浦档案'],[47,'水桥头 · 青浦档案'],[48,'西井街106号水桥顶面石 · 青浦档案'],[49,'河边垂钓']],
     text:'原来，过去的河水不仅能行船，更能直接养活一家人。同一条河，连接着不同的生活。',
-    action:'把这段记忆补回画卷',to:'riverReturn'
   }
 }
 export const water={
   id:'water',seal:'水乡记忆',layer:waterRule,
-  sections:[{id:'river',name:'五 · 桥与水',x:river.at[0],y:river.at[1],end:'waterSeal'}],
+  sections:[
+    {id:'river',name:'五 · 桥与流水',x:1140,y:227,end:'waterMap'},
+    {id:'dock',name:'六 · 码头旧事',x:867,y:502,via:['route'],end:'boatStory'},
+    {id:'waterside',name:'七 · 水畔日常',x:1320,y:456,end:'stepsStory'},
+    {id:'riverReturn',name:'八 · 流水寻踪',x:1100,y:610,end:'waterSeal'}
+  ],
   labels:waterLabels,nodes:Object.keys(waterLabels),
   audio:{scenes:Object.fromEntries(Object.keys(waterLabels).map(name=>[name,'water']))},
   enter:ctx=>scene(ctx,'water',waterLabels[ctx.nav.node.name],enter)
@@ -81,7 +84,7 @@ async function enter(ctx){
     add(map,'span','east','金泽塘')
     add(map,'div','ripples')
     panel(['金泽古镇以金泽塘和北胜浜为主干。河道不仅是风景，更是水乡的交通与商业网络。','顺着水流，去看看过去那些忙碌的船和人。'],
-      '顺水而下，去码头看看',()=>nav.go('dock'),'low')
+      '返回长卷 →',ctx.finish,'low')
     return
   }
   if(name==='route')return route(ctx)
@@ -174,7 +177,7 @@ async function listen(ctx,story,source){
   function end(){
     if(summary)return
     record.box.hidden=true
-    summary=panel([story.text],story.action,()=>nav.go(story.to),'conclusion')
+    summary=panel([story.text],'返回长卷 →',ctx.finish,'conclusion')
   }
   function onPlay(){
     if(summary){

@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     listen()
     click('.award button')
     p.wait_for_selector('#hub .done')
-    assert p.locator('#hub .done').count()==4 and '桥与水' in p.inner_text('#hub .active')
+    assert p.locator('#hub .done').count()==4 and '桥与流水' in p.inner_text('#hub .active')
     if not offline:
         p.reload()
         p.wait_for_selector('#hub .done')

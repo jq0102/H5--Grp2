@@ -1,17 +1,19 @@
-import {chapters,memory,state,save,dev} from '../../core/journey.js'
+import {chapters,memory,state,save,dev,currentSection,finaleReady} from '../../core/journey.js'
 import {painting} from '../restore/painting.js'
 import {explore} from '../bridge/panorama.js'
 
 export async function hub(nav,line,reduced,ink){
   const root=document.createElement('main')
   root.id='hub'
-  const chapter=chapters.find(c=>!c.sections.length||c.sections.some(s=>!state.done.includes(s.id)))
   const sections=chapters.flatMap(c=>c.sections)
-  if(!chapter&&memory.count===3)sections.push({id:'studioEnd',name:'终章 · 完成画卷',x:1940,y:390})
-  const active=chapter?chapter.sections.find(s=>!state.done.includes(s.id)):sections.find(s=>s.id==='studioEnd')
+  const total=sections.length
+  const finale={id:'studioEnd',name:'终章 · 完成画卷',x:1940,y:165}
+  if(finaleReady())sections.push(finale)
+  const active=currentSection()??(finaleReady()?finale:null)
+  const chapter=chapters.find(c=>c.sections.includes(active))
   root.innerHTML='<header>桥渡时光 · 金泽百态图　<b></b></header><div class="land"><canvas></canvas></div><footer><span></span><small>左右拖动画卷，点击朱砂色入口</small></footer>'
   root.querySelector('b').textContent=chapter?.seal||'终章'
-  root.querySelector('span').textContent='小节进度　'+state.done.length+' / '+chapters.flatMap(c=>c.sections).length
+  root.querySelector('span').textContent='小节进度　'+state.done.length+' / '+total
   if(!active)root.querySelector('small').textContent='可点击已完成的小节回顾'
   if(!dev&&state.done.length){
     const restart=document.createElement('button')
@@ -81,7 +83,8 @@ export async function hub(nav,line,reduced,ink){
   if(active&&nav.node.data.focus){
     nav.node.data.focus=false
     const x=active.x/2172*overlay.clientWidth-Number(bar.value)
-    if(x<100||x>land.clientWidth-100){
+    const inset=anchors.querySelector('.active').offsetWidth/2+12
+    if(x<inset||x>land.clientWidth-inset){
       const from=Number(bar.value),start=performance.now()
       let cancelled=false
       const cancel=()=>cancelled=true

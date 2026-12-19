@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         page.tap('#guide button')
         page.wait_for_selector('#hub .active')
         assert '桥边寻迹' in page.inner_text('#hub .active')
-        assert page.locator('#hub .locked').count()==5
+        assert page.locator('#hub .locked').count()==10
         assert page.eval_on_selector('.land canvas',"""c=>{
           const before=c.toDataURL()
           c.getContext('2d').drawImage(document.querySelector('#mount img[src*="lineart"]'),0,0)
@@ -37,12 +37,29 @@ with sync_playwright() as pw:
     fresh()
     seed(['fair','damaged','river'],3,'people')
     fresh()
+    # An out-of-order entry cannot close the gap or unlock later memories.
+    seed(['panorama','fair'],0,'hub')
+    page.wait_for_selector('#hub .active')
+    assert save()['done']==['panorama'] and '桥庙相连' in page.inner_text('#hub .active')
+    seed(first,1,'route')
+    page.wait_for_selector('[data-stage=route]')
+    assert save()['done']==first+['river']
+    for old,n,label in [(['river'],8,'空巷寻访'),(['river','people'],11,'终章')]:
+        seed(first+old,len(old)+1,'hub')
+        page.wait_for_selector('#hub .active')
+        assert page.locator('#hub .done').count()==n and label in page.inner_text('#hub .active')
+        assert save()['sectionCount']==11
+        assert page.eval_on_selector_all('.anchors button',"""buttons=>{
+          const boxes=buttons.map(b=>b.getBoundingClientRect())
+          return boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+            a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
+        }""")
     seed(first,1,'start')
     page.wait_for_selector('#guide button')
     assert page.locator('#guide .locked').count()==2
     page.tap('#guide button:first-of-type')
     page.wait_for_selector('#hub .active')
-    assert '桥与水' in page.inner_text('#hub .active')
+    assert '桥与流水' in page.inner_text('#hub .active')
     saved=save()
     preview=context.new_page()
     preview.goto(url+'?dev=1')

@@ -24,10 +24,13 @@ def journey(browser, width, height, touch, page=None):
 
     def hub(n, name):
         wait("#hub .active")
+        assert page.evaluate("JSON.parse(localStorage['jinze.v2']).done")==[
+            'panorama','mapIntro','fair','damaged','river','dock','waterside',
+            'riverReturn','people','alley','marketSeal'][:n]
         assert page.locator("#hub .done").count() == n
         assert page.locator("#hub .active").count() == 1
         assert name in page.inner_text("#hub .active")
-        assert page.locator("#hub .locked").count() == max(0, 5-n)
+        assert page.locator("#hub .locked").count() == max(0, 10-n)
 
     def stamps(n):
         assert page.get_attribute("#collection", "data-count") == f"{n}/3"
@@ -93,12 +96,12 @@ def journey(browser, width, height, touch, page=None):
             progress:0,opened:true,node:{name:'hub',data:{focus:true}}
         }))""")
         page.goto(URL)
-    hub(4, "桥与水")
+    hub(4, "桥与流水")
     press("#hub .active")
     wait("[data-stage=river] .note")
     stamps(1)
     press("#collection")
-    hub(4, "桥与水")
+    hub(4, "桥与流水")
     press("#step-back")
     wait("[data-stage=river] .note")
     page.set_viewport_size(dict(width=height, height=width))
@@ -125,6 +128,9 @@ def journey(browser, width, height, touch, page=None):
     assert page.locator("[data-stage=river]").count() == 1
     tap(*point())
     press(".advance")
+    hub(5, "码头旧事")
+    stamps(1)
+    press("#hub .active")
     wait("[data-stage=dock] .note")
     tap(*point())
     press(".route button:nth-of-type(2)")
@@ -134,7 +140,7 @@ def journey(browser, width, height, touch, page=None):
     listen(12, "水闸")
     press(".skip")
     press(".advance")
-    wait("[data-stage=waterside] .note")
+    hub(6, "水畔日常")
     press("#step-back")
     wait("[data-stage=boatStory] .conclusion")
     press(".play")
@@ -142,6 +148,9 @@ def journey(browser, width, height, touch, page=None):
     assert not page.locator(".conclusion").count()
     press(".skip")
     press(".advance")
+    hub(6, "水畔日常")
+    stamps(1)
+    press("#hub .active")
     wait("[data-stage=waterside] .note")
     tap(*point())
     listen(79, "明矾")
@@ -154,20 +163,27 @@ def journey(browser, width, height, touch, page=None):
     assert page.eval_on_selector("audio", "a=>a.currentTime") >= 5
     page.eval_on_selector("audio", "a=>a.currentTime=a.duration-.2")
     press(".advance")
+    hub(7, "流水寻踪")
+    stamps(1)
+    press("#hub .active")
     wait("[data-stage=riverReturn] .note")
     tap(*point())
     seal(2)
-    hub(5, "桥与人")
+    hub(8, "空巷寻访")
     page.reload()
-    hub(5, "桥与人")
+    hub(8, "空巷寻访")
     press("#step-back")
     press(".review")
     stamps(2)
     press(".advance")
-    hub(5, "桥与人")
+    hub(8, "空巷寻访")
     press("#hub .active")
     wait("[data-stage=people] .note")
     tap(*point())
+    press("[data-stage=people] .advance")
+    hub(9, "街巷烟火")
+    stamps(2)
+    press("#hub .active")
     for i in range(3):
         wait(".spot")
         assert page.locator(".spot:disabled").count() == 2-i
@@ -186,10 +202,13 @@ def journey(browser, width, height, touch, page=None):
         stamps(2)
         press(".visit .advance")
     press("[data-stage=alley] .advance")
+    hub(10, "重拾烟火")
+    stamps(2)
+    press("#hub .active")
     seal(3)
-    hub(6, "终章")
+    hub(11, "终章")
     page.reload()
-    hub(6, "终章")
+    hub(11, "终章")
     stamps(3)
     press("#hub .active")
     wait("#finale .stone:enabled")
