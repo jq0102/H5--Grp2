@@ -147,3 +147,15 @@
 @media(orientation:portrait){
   [data-chapter=bridge]:has(#wanan) #rotate {z-index:25}
 }
+
+#wanan:is([data-scene=mapIntro],[data-scene=wanan])::before {
+  content:"";position:absolute;inset:-4%;pointer-events:none;
+  background:center/cover no-repeat url(assets/map.png);
+  filter:blur(10px) saturate(.62);opacity:.47
+}
+#wanan:is([data-scene=mapIntro],[data-scene=wanan]) .chart {
+  --edges:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),
+          linear-gradient(transparent,#000 6%,#000 94%,transparent);
+  -webkit-mask-image:var(--edges);-webkit-mask-composite:source-in;
+  mask-image:var(--edges);mask-composite:intersect
+}

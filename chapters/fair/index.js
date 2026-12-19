@@ -1,14 +1,14 @@
 import {AncientBook,narrate,paragraphs} from '../../core/book.js'
 import {explore} from '../bridge/panorama.js?v=bridge-tap-1'
 import {interview} from './interview.js'
-import {gallery} from './gallery.js'
+import {gallery,enlargePhoto} from './gallery.js'
 
 export const fairLabels={
   fair:'颐浩庙前场景',calendar:'庙会时间表',oral:'居民采访',comparison:'庙会今昔照片对照'
 }
 const fairCopy={
   intro:['桥和庙的关系已经找到了。','可如果画卷里只有桥和庙，桥边依然是空的。','这里曾经还有一段更热闹的生活。'],
-  photo:['时间表还在。','这些日子提醒你，庙会并不是只存在于过去。','可是，今天的庙会，还是居民记忆里的那个样子吗？']
+  photo:['时间表还在。\n这些日子提醒你，庙会并不是只存在于过去。','可是，今天的庙会，\n还是居民记忆里的那个样子吗？']
 }
 function fairAsset(file){return 'chapters/fair/assets/'+file}
 function fairArt(file,label){
@@ -29,8 +29,8 @@ export function registerFair(ctx){
 }
 
 async function enterFair({nav,typing,timing,reduced,scroll},from){
-  const {node,signal,later,cleanup}=nav
-  const wait=ms=>new Promise(resolve=>later(resolve,reduced()?0:ms))
+  const {node,signal,cleanup}=nav
+
   const root=document.createElement('div')
   root.id='fair'
   root.innerHTML='<div class="street"></div>'
@@ -67,7 +67,10 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     return narrate(panel,paragraphs(panel,lines),{nav,typing,timing,reduced,read})
   }
   async function intro(){
-    if(!node.data.read)await wait(1000)
+    if(!node.data.read&&!reduced()){
+      await motion(street,[{opacity:.5,transform:'translateX(2%) scale(1.05)'},{opacity:1,transform:'none'}],530)
+      if(signal.aborted)return
+    }
     const panel=document.createElement('section')
     panel.className='fair-intro'
     root.append(panel)
@@ -116,12 +119,57 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
   async function showPhoto(bounds){
     const overlay=document.createElement('div')
     overlay.className='schedule'
-    overlay.innerHTML='<div class="flip"><div class="front"></div></div><div class="words" hidden></div>'
-    const flip=overlay.firstElementChild
-    const words=overlay.lastElementChild
+    overlay.innerHTML=`<figure><div class="print"><div class="flip"><div class="front"></div></div></div>
+      <figcaption>颐浩禅寺 · 2026年法会时间安排表</figcaption></figure>
+      <div class="account"><div class="words"></div><div class="recording"></div></div>`
+    const flip=overlay.querySelector('.flip')
+    const words=overlay.querySelector('.words')
+    const recording=overlay.querySelector('.recording')
+    const file=fairAsset('resident.mp3')
+    const load=fetch(file,{signal}).then(r=>r.ok?r.blob():null).catch(()=>null)
     flip.firstElementChild.append(art.cloneNode())
     flip.append(calendar)
+    // Reserve the final geometry before the photo flip and narration.
+    const rows=paragraphs(words,fairCopy.photo)
+    words.style.visibility='hidden'
+    words.style.whiteSpace='pre-line'
+    recording.innerHTML='<h2>听听桥边人的记忆</h2>'
+    const box=interview(root,nav,null,ready,{persistent:true})
+    recording.append(box)
+    const heading=recording.querySelector('h2')
+    heading.prepend(box.querySelector('.speaker svg'))
+    box.querySelector('.speaker').remove()
+    box.querySelector('.loudness').remove()
+    const seek=box.querySelector('input')
+    const wave=document.createElement('div')
+    wave.className='wave'
+    seek.before(wave)
+    wave.append(seek)
+    // Relative RMS amplitude of 64 equal intervals of resident.mp3.
+    const levels=[80, 55, 24, 85, 95, 56, 82, 52, 77, 73, 68, 72, 32, 54, 62, 57, 29, 67, 34, 60, 30, 41, 84, 72, 59, 56, 65, 49, 64, 61, 52, 50, 34, 31, 39, 27, 44, 51, 33, 31, 61, 49, 34, 57, 28, 51, 67, 52, 78, 50, 62, 60, 53, 24, 44, 70, 57, 64, 45, 51, 56, 37, 52, 63]
+    for(const level of levels){
+      const bar=document.createElement('i')
+      bar.style.height=level+'%'
+      wave.append(bar)
+    }
+    const audio=box.querySelector('audio')
+    const syncWave=()=>{
+      const index=Math.floor(+seek.value*levels.length)
+      wave.querySelectorAll('i').forEach((bar,i)=>{
+        bar.classList.toggle('heard',i<index)
+        bar.classList.toggle('current',i===index)
+      })
+      box.classList.toggle('running',!audio.paused)
+    }
+    for(const event of ['play','pause','seeked','timeupdate','ended'])audio.addEventListener(event,syncWave)
+    seek.addEventListener('input',syncWave)
+    syncWave()
+    const controls=box.querySelector('.soundbar')
+    heading.style.visibility=controls.style.visibility='hidden'
     root.append(overlay)
+    // Frame the temple gate behind the photo without changing the saved pan position.
+    if(bounds&&!reduced())art.style.transition='object-position 1.1s ease-in-out'
+    art.style.objectPosition='50% 50%'
     if(bounds&&!reduced()){
       overlay.dispatchEvent(new CustomEvent('observation-sound',{detail:'paper-flip',bubbles:true}))
       const box=flip.getBoundingClientRect()
@@ -135,39 +183,35 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
       ],1500)
     }
     if(signal.aborted)return
-    words.hidden=false
-    await speak(words,fairCopy.photo,nav.node.data.read)
+    calendar.onclick=()=>enlargePhoto(root,calendar)
+    words.style.visibility=''
+    await narrate(words,rows,{nav,typing,timing,reduced,read:nav.node.data.read||node.name==='oral'})
     if(signal.aborted)return
-    const hear=document.createElement('button')
-    hear.textContent='听听桥边人的记忆'
-    overlay.append(hear)
-    hear.onclick=async()=>{
-      hear.disabled=true
-      // Look down the vacant stalls while the photograph recedes.
-      position.progress=0
-      art.style.transition=reduced()?'none':'object-position 1.1s ease-in-out'
-      art.style.objectPosition='0% 50%'
-      await leave(overlay)
-      if(signal.aborted)return
-      await wait(560)
-      art.style.transition=''
-      next('oral')
-      oral()
-    }
-  }
-  async function oral(){
-    enablePan(false)
     typing.stop()
-    const file=fairAsset('resident.mp3')
-    const blob=await fetch(file,{signal}).then(r=>r.ok?r.blob():null).catch(()=>null)
+    const blob=await load
     if(signal.aborted)return
     const url=blob?URL.createObjectURL(blob):file
     if(blob)cleanup(()=>URL.revokeObjectURL(url))
-    interview(root,nav,url,()=>{
-      stopPan()
-      next('comparison')
-      showGallery()
-    })
+    audio.src=url
+    heading.style.visibility=controls.style.visibility=''
+    if(nav.node.data.finished||nav.node.data.heard)ready()
+    function ready(){
+      nav.node.data.heard=true
+      if(recording.querySelector('.compare-next'))return
+      const button=document.createElement('button')
+      button.className='compare-next'
+      button.textContent='查看庙会今昔照片'
+      recording.append(button)
+      button.onclick=async()=>{
+        button.disabled=true
+        box.querySelector('audio').pause()
+        overlay.inert=true
+        await leave(overlay)
+        if(signal.aborted)return
+        next('comparison')
+        showGallery()
+      }
+    }
   }
   async function showGallery(){
     await Promise.all(images.map(img=>img.decode()))
@@ -198,7 +242,6 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
   }
   if(node.name==='fair')intro()
   else if(node.name==='notice')notice()
-  else if(node.name==='calendar')showPhoto()
-  else if(node.name==='oral')oral()
+  else if(node.name==='calendar'||node.name==='oral')showPhoto()
   else showGallery()
 }

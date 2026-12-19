@@ -43,6 +43,11 @@ export async function hub(nav,line,reduced,ink){
     state.opened=true
     save()
   }
+  // Warm only the unlocked map and fair entries, including section replays.
+  const entryAssets={
+    mapIntro:['wanan/assets/map.png','wanan/assets/history-scroll.png'],
+    fair:['fair/assets/street.png','fair/assets/calendar.jpg','bridge/assets/book.png','fair/assets/resident.mp3']
+  }
   for(const s of sections){
     const b=document.createElement('button')
     b.style.left=s.x/21.72+'%'
@@ -51,6 +56,18 @@ export async function hub(nav,line,reduced,ink){
     b.className=done?'done':s===active?'active':'locked'
     b.disabled=!done&&s!==active
     b.textContent=(done?'✓ ':'')+s.name
+    if(!b.disabled && entryAssets[s.id]){
+      for(const file of entryAssets[s.id]){
+        const link=document.createElement('link')
+        link.rel='preload'
+        link.as=file.endsWith('.mp3')?'fetch':'image'
+        if(link.as==='fetch')link.crossOrigin='anonymous'
+        link.href='chapters/'+file
+        root.append(link)
+      }
+      b.onpointerdown=()=>b.style.scale='.96'
+      b.onlostpointercapture=b.onpointerleave=b.onpointerup=()=>b.style.scale=''
+    }
     b.onclick=()=>{if(!b.disabled)nav.go(s.id)}
     anchors.append(b)
   }
