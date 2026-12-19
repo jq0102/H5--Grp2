@@ -142,22 +142,6 @@ body[data-phase=fair] #rotate {z-index:25}
 :is(#fair,#restore,#finale,.caption-exit) .speaker svg {width:1.5em;stroke:#9a482b;stroke-width:2.4;stroke-linecap:round}
 :is(#fair,#restore,#finale,.caption-exit) .oral .subtitle {box-sizing:content-box;height:3.5em;display:grid;align-content:center;line-height:1.65;font-size:1.2em;padding:.2em 0 .5em;border-bottom:1px solid #ad8a5866;margin-bottom:.6em}
 :is(#fair,#restore,#finale,.caption-exit) .oral {box-sizing:border-box;width:min(41em,92vw);animation:none;transition:opacity .45s}
-/* The controls are always available. Reveal only the reserved caption area. */
-:is(#fair,#restore,#finale,.caption-exit) .oral:not(.playing) .subtitle {visibility:hidden}
-:is(#fair,#restore,#finale,.caption-exit) .oral:not(.playing) {
-  background:none;box-shadow:none;outline:none;pointer-events:none
-}
-:is(#fair,#restore,#finale,.caption-exit) .oral:not(.playing) .soundbar {
-  pointer-events:auto;position:relative;isolation:isolate
-}
-:is(#fair,#restore,#finale,.caption-exit) .oral:not(.playing) .soundbar:before {
-  content:"";position:absolute;inset:-1em -1.6em;z-index:-1;
-  background:linear-gradient(#fff6e2fa,#faefd7fa),var(--grain);
-  outline:1px solid #aa784b7d;outline-offset:-5px;box-shadow:0 4px 20px #43210638
-}
-:is(#fair,#restore,#finale,.caption-exit) .oral.playing {animation:paper-in .45s}
-
-:is(#fair,#restore,#finale,.caption-exit) .oral.playing .subtitle {animation:paper-in .45s}
 :is(#fair,#restore,#finale,.caption-exit) .oral.leaving {opacity:0;pointer-events:none}
 #fair .soundbar progress {appearance:none;-webkit-appearance:none;width:9.6em;height:5px;flex:1;border:0;background:#ddcaac}
 #fair progress::-webkit-progress-bar {background:#ddcaac}

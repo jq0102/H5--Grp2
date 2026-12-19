@@ -129,33 +129,12 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     const load=fetch(file,{signal}).then(r=>r.ok?r.blob():null).catch(()=>null)
     flip.firstElementChild.append(art.cloneNode())
     flip.append(calendar)
-    root.append(overlay)
-    // Frame the temple gate behind the photo without changing the saved pan position.
-    if(bounds&&!reduced())art.style.transition='object-position 1.1s ease-in-out'
-    art.style.objectPosition='50% 50%'
-    if(bounds&&!reduced()){
-      overlay.dispatchEvent(new CustomEvent('observation-sound',{detail:'paper-flip',bubbles:true}))
-      const box=flip.getBoundingClientRect()
-      const dx=bounds.x+bounds.width/2-box.x-box.width/2
-      const dy=bounds.y+bounds.height/2-box.y-box.height/2
-      const start=bounds.height/box.height
-      await motion(flip,[
-        {transform:'translate('+dx+'px,'+dy+'px) scale('+start+') rotateY(0deg)'},
-        {transform:'translateY(4vh) scale(.88) rotateY(83deg)',offset:.48},
-        {transform:'rotateY(180deg)'}
-      ],1500)
-    }
-    if(signal.aborted)return
-    calendar.onclick=()=>enlargePhoto(root,calendar)
-    await speak(words,fairCopy.photo,nav.node.data.read||node.name==='oral')
-    if(signal.aborted)return
-    typing.stop()
+    // Reserve the final geometry before the photo flip and narration.
+    const rows=paragraphs(words,fairCopy.photo)
+    words.style.visibility='hidden'
+    words.style.whiteSpace='pre-line'
     recording.innerHTML='<h2>听听桥边人的记忆</h2>'
-    const blob=await load
-    if(signal.aborted)return
-    const url=blob?URL.createObjectURL(blob):file
-    if(blob)cleanup(()=>URL.revokeObjectURL(url))
-    const box=interview(root,nav,url,ready,{persistent:true})
+    const box=interview(root,nav,null,ready,{persistent:true})
     recording.append(box)
     const heading=recording.querySelector('h2')
     heading.prepend(box.querySelector('.speaker svg'))
@@ -185,6 +164,36 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     for(const event of ['play','pause','seeked','timeupdate','ended'])audio.addEventListener(event,syncWave)
     seek.addEventListener('input',syncWave)
     syncWave()
+    const controls=box.querySelector('.soundbar')
+    heading.style.visibility=controls.style.visibility='hidden'
+    root.append(overlay)
+    // Frame the temple gate behind the photo without changing the saved pan position.
+    if(bounds&&!reduced())art.style.transition='object-position 1.1s ease-in-out'
+    art.style.objectPosition='50% 50%'
+    if(bounds&&!reduced()){
+      overlay.dispatchEvent(new CustomEvent('observation-sound',{detail:'paper-flip',bubbles:true}))
+      const box=flip.getBoundingClientRect()
+      const dx=bounds.x+bounds.width/2-box.x-box.width/2
+      const dy=bounds.y+bounds.height/2-box.y-box.height/2
+      const start=bounds.height/box.height
+      await motion(flip,[
+        {transform:'translate('+dx+'px,'+dy+'px) scale('+start+') rotateY(0deg)'},
+        {transform:'translateY(4vh) scale(.88) rotateY(83deg)',offset:.48},
+        {transform:'rotateY(180deg)'}
+      ],1500)
+    }
+    if(signal.aborted)return
+    calendar.onclick=()=>enlargePhoto(root,calendar)
+    words.style.visibility=''
+    await narrate(words,rows,{nav,typing,timing,reduced,read:nav.node.data.read||node.name==='oral'})
+    if(signal.aborted)return
+    typing.stop()
+    const blob=await load
+    if(signal.aborted)return
+    const url=blob?URL.createObjectURL(blob):file
+    if(blob)cleanup(()=>URL.revokeObjectURL(url))
+    audio.src=url
+    heading.style.visibility=controls.style.visibility=''
     if(nav.node.data.finished||nav.node.data.heard)ready()
     function ready(){
       nav.node.data.heard=true

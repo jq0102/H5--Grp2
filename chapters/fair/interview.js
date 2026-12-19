@@ -48,7 +48,8 @@ export function interview(root,nav,url,finish,options={}){
   root.append(box)
   const audio=document.createElement('audio')
   const play=box.querySelector('.play'),bar=box.querySelector('progress,input')
-  const text=box.querySelector('p'),time=box.querySelector('time')
+  const text=document.createTextNode(''),time=box.querySelector('time')
+  box.querySelector('.subtitle').append(text)
   box.append(audio)
   const volume=mix.speech(audio,nav)
   const level=box.querySelector('.loudness')
@@ -58,14 +59,8 @@ export function interview(root,nav,url,finish,options={}){
   function sync(){
     const t=audio.currentTime
     options.onTime?.(t)
-    const caption=!started&&t===0?'':(options.cues??cues).find(([start,end])=>t>=start&&t<end)?.[2]||''
-    if(text.textContent!==caption){
-      text.textContent=caption
-      if(motion){
-        text.getAnimations().forEach(a=>a.cancel())
-        text.animate([{opacity:0},{opacity:1}],{duration:145})
-      }
-    }
+    const caption=audio.ended||(!started&&t===0)?'':(options.cues??cues).find(([start,end])=>t>=start&&t<end)?.[2]||''
+    if(text.data!==caption)text.data=caption
     const duration=audio.duration||options.duration||40.23
     volume(level.value*(options.fadeOut?Math.max(0,Math.min(1,(duration-t)/options.fadeOut)):1))
     bar.value=t/duration
@@ -106,7 +101,7 @@ export function interview(root,nav,url,finish,options={}){
     stop()
     audio.dispatchEvent(new Event('speech-finished'))
     box.classList.add('playing')
-    text.textContent='录音未能载入，请重试。'
+    text.data='录音未能载入，请重试。'
     play.textContent='重试'
   }
   audio.onloadedmetadata=()=>{
@@ -169,7 +164,7 @@ export function interview(root,nav,url,finish,options={}){
   if(state.finished)play.textContent='再听一次'
   audio.preload='metadata'
   // Local blobs allow seeking on static servers without Range support.
-  audio.src=url
+  if(url)audio.src=url
   sync()
   if(options.autoplay&&!state.finished)start(false)
   return box
