@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         page.set_content(Path(sys.argv[1]).read_text(),timeout=60000)
     else:
         page.goto('http://localhost:3100/?dev=1')
-        page.select_option('#jump','studioEnd')
+    page.select_option('#jump','studioEnd')
     page.wait_for_selector('.stone:enabled')
     assert page.text_content('output')=='0/3'
     for n in range(3):
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     page.tap('.dismiss')
     page.tap('.again')
     page.tap('.confirm button:last-child')
-    page.wait_for_selector('#unroll')
+    page.wait_for_selector('#guide button')
     assert page.text_content('output')=='0/3'
     page.evaluate("document.dispatchEvent(new CustomEvent('next-section',{detail:'chapter-three-complete'}))")
     assert not page.locator('#finale').count()

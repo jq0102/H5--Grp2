@@ -1,3 +1,4 @@
+import {AncientBook,narrate,paragraphs} from '../../core/book.js'
 import {mapLabels,enterMap} from '../wanan/index.js'
 import {approach,observe,loadBrush} from './closeup.js'
 import {explore} from './panorama.js?v=bridge-tap-1'
@@ -17,12 +18,14 @@ export const arrival={
 function scrollCursor(town,scroll){
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches) return
   const tile=document.createElement('canvas')
-  const pad=8,h=arrival.cursorHeight,w=Math.round(h*scroll.naturalWidth/scroll.naturalHeight)
+  const pad=11,h=arrival.cursorHeight,w=Math.round(h*scroll.naturalWidth/scroll.naturalHeight)
   tile.height=h+2*pad
   tile.width=w+2*pad
   const ctx=tile.getContext('2d')
   ctx.imageSmoothingQuality='high'
   ctx.shadowColor='white'
+  ctx.shadowBlur=8
+  ctx.drawImage(scroll,pad,pad,w,h)
   ctx.shadowBlur=5
   ctx.drawImage(scroll,pad,pad,w,h)
   ctx.shadowBlur=2
@@ -35,17 +38,8 @@ async function story(typing,timing,reduced,ready,nav){
   panel.id='arrival'
   panel.setAttribute('role','dialog')
   panel.setAttribute('aria-label','金泽古镇')
-  const rows=arrival.lines.map(line=>{
-    const p=document.createElement('p')
-    panel.append(p)
-    return Array.from(line,char=>{
-      const span=document.createElement('span')
-      span.className='waiting'
-      span.textContent=char
-      p.append(span)
-      return span
-    })
-  })
+  AncientBook(panel)
+  const rows=paragraphs(panel,arrival.lines)
   const next=document.createElement('button')
   next.textContent='继续采风'
   next.disabled=true
@@ -54,35 +48,12 @@ async function story(typing,timing,reduced,ready,nav){
   document.body.append(panel)
   const fit=()=>panel.style.setProperty('--panel-scale',Math.min(1,innerWidth*.94/panel.offsetWidth,innerHeight*.7/panel.offsetHeight))
   nav.cleanup(()=>{panel.remove();window.removeEventListener("resize",fit)})
-  fit()
   window.addEventListener('resize',fit)
-  let skip=reduced(),resume,timer
-  const pause=ms=>new Promise(resolve=>{
-    resume=resolve
-    timer=setTimeout(resolve,ms)
-  })
-  function complete(){
-    skip=true
-    typing.stop()
-    clearTimeout(timer)
-    resume?.()
-  }
-  panel.addEventListener('click',complete)
-  if(!skip) await panel.animate([{opacity:0},{opacity:1}],timing.panel).finished
-  for(const [index,row] of rows.entries()){
-    if(index && !skip) await pause(arrival.pause)
-    for(const span of row){
-      if(nav.signal.aborted) return
-      span.className=''
-      if(!skip){
-        typing.key(span.textContent)
-        await pause(timing.character)
-      }
-    }
-    if(nav.signal.aborted) return
-    typing.stop()
-  }
-  panel.removeEventListener('click',complete)
+  if(!reduced())panel.animate([{opacity:0},{opacity:1}],timing.panel)
+  const reading=narrate(panel,rows,{nav,typing,timing,reduced})
+  fit()
+  await reading
+  if(nav.signal.aborted)return
   ready()
   next.disabled=false
   next.className=''
@@ -120,18 +91,6 @@ export async function enterBridge({town,panorama,near,typing,timing,reduced,phas
   document.body.dataset.chapter='bridge'
   const startMap=()=>enterMap(nav,typing,timing,reduced,el=>scrollCursor(el,scroll))
   if(Object.hasOwn(mapLabels,node.name))return startMap()
-  document.addEventListener('next-section',async e=>{
-    if(e.detail!=='bridge-map' || nav.node.name!=='book')return
-    const book=e.target
-    book.querySelector('button').disabled=true
-    nav.node.data.read=true
-    if(!reduced())await book.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).finished
-    if(signal.aborted)return
-    book.remove()
-    town.hidden=true
-    nav.checkpoint('mapIntro')
-    startMap()
-  },{signal})
   const brush=loadBrush()
   let target
   if(['panorama','story'].includes(node.name)){

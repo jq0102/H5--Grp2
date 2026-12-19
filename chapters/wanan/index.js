@@ -1,3 +1,4 @@
+import {AncientBook,narrate} from '../../core/book.js'
 import {connect} from './connect.js'
 
 export const mapLabels={
@@ -29,28 +30,8 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
   const history=art('history.jpg','王建金手绘金泽镇历史地图')
   const diagram=art('bridge-temple-connection.png','桥庙空间关系示意')
   // The three source images keep their own aspect ratios. Overlays use source coordinates.
-  async function write(el,read){
-    const text=el.textContent
-    el.replaceChildren(...Array.from(text,c=>{
-      if(c==='\n')return document.createElement('br')
-      const span=document.createElement('span')
-      span.className='waiting'
-      span.textContent=c
-      return span
-    }))
-    el.hidden=false
-    let skip=read||reduced()
-    el.onclick=()=>{skip=true;typing.stop()}
-    for(const span of el.querySelectorAll('span')){
-      if(signal.aborted)return
-      span.className=''
-      if(!skip){
-        typing.key(span.textContent)
-        await wait(timing.character)
-      }
-    }
-    el.onclick=null
-    typing.stop()
+  function write(panel,read){
+    return narrate(panel,panel.querySelectorAll('p'),{nav,typing,timing,reduced,read})
   }
   function advance(name,data={}){
     nav.node.data.read=true
@@ -117,14 +98,9 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
     }
     const copy=get('.roll-copy')
     copy.hidden=false
-    await write(copy.firstElementChild,read)
-    if(!read)await wait(420)
-    const source=copy.querySelector('div')
-    source.hidden=false
-    for(const p of source.children){
-      p.classList.remove('waiting')
-      await write(p,read)
-    }
+    copy.querySelector('div').hidden=false
+    await write(copy,read)
+    if(signal.aborted)return
     sheet.querySelector('small').className=''
     root.onclick=async()=>{
       root.onclick=null
@@ -148,32 +124,38 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
   }
   async function records(read){
     root.insertAdjacentHTML('beforeend',`<figure class="source">
-      <button class="photo" aria-label="放大历史地图"><i></i></button>
+      <button class="photo" aria-label="放大历史地图"><span>查看大图 ＋</span></button>
       <figcaption>${caption}</figcaption></figure>
-      <div class="citation"><p hidden>《金泽小志》记载：万安桥东堍有佛国亭，西堍有财神阁。</p>
-      <button class="waiting">看看桥与庙的关系</button></div>`)
+      <div class="citation"><small>桥庙记忆 · 万安桥</small><h1>桥挑庙</h1>
+      <div class="record-copy"><p>《金泽小志》记载：万安桥东堍有佛国亭，西堍有财神阁。</p>
+      <div class="record-book"><p>古桥承担交通功能，庙宇承担祭祀、祈福等信仰功能。</p></div></div>
+      <button class="waiting">看看桥与庙的关系 →</button></div>`)
+    AncientBook(get('.record-book'))
+    get('.chart').dataset.label='历史空间示意'
     const photo=get('.photo')
     photo.prepend(history)
     photo.onclick=()=>{
       const viewer=document.createElement('dialog')
       viewer.className='magnify'
       viewer.innerHTML='<button>关闭</button>'
-      // Keep the archival photo untouched. The gold locator is a separate overlay.
       const detail=document.createElement('div')
       detail.className='detail-photo'
-      detail.append(history.cloneNode(),photo.querySelector('i').cloneNode())
+      detail.append(history.cloneNode())
+      const credit=document.createElement('p')
+      credit.textContent=caption
+      viewer.append(credit)
       viewer.prepend(detail)
       root.append(viewer)
       viewer.onclose=()=>viewer.remove()
       viewer.onclick=()=>viewer.close()
       viewer.showModal()
     }
-    const scroll=art('history-scroll.png','')
     if(!read){
       cue('history-page')
       await wait(1250)
     }
-    await write(get('.citation p'),read)
+    await write(get('.record-copy'),read)
+    if(signal.aborted)return
     const button=get('.citation button')
     button.className=''
     button.onclick=async()=>{

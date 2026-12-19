@@ -1,16 +1,42 @@
-// A checkpoint holds only scene data. Re-entering mounts fresh listeners and timers.
+import {dev,state,save,reset,complete,memory,chapters} from './journey.js'
+import {mix} from './sound.js'
+
 export function navigation(labels,render,stopAudio){
-  const history=[]
+  const history=state.history||[]
   let controller,current
   const back=document.createElement('button')
   back.id='step-back'
   back.textContent='← 返回上一步'
-  back.hidden=true
-  document.body.append(back)
+  const stamps=document.createElement('button')
+  stamps.id='collection'
+  stamps.setAttribute('aria-label','回到长卷')
+  for(const id of ['temple','water','market']){
+    const img=new Image()
+    img.src='chapters/prologue/assets/stamp-'+id+'.png'
+    stamps.append(img)
+  }
+  document.body.append(back,stamps)
+  function refresh(){
+    const test=dev&&current.data.preview&&['studioEnd','stamping','flow','voice','epilogue','insight','finished','references'].includes(current.name)
+    const count=test?3:memory.count
+    Array.from(stamps.children).forEach((img,i)=>img.classList.toggle('locked',i>=count))
+    stamps.dataset.count=count+'/3'
+    stamps.hidden=current.name==='start'
+    back.hidden=!history.length||current.name==='start'
+    const team=chapters.slice(1).find(c=>c.nodes?.includes(current.name)||c.sections.some(s=>s.id===current.name))
+    mix.scene(team?.audio?.scenes?.[current.name]||team?.id||current.name)
+    state.node=current
+    state.history=history
+    save()
+  }
+  document.addEventListener('memory-change',refresh)
+  window.addEventListener('pagehide',save)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
   function checkpoint(name,data={}){
-    if(current) history.push(current)
+    if(current)history.push(current)
+    if(history.length>80)history.shift()
     current={name,data}
-    back.hidden=!history.length
+    refresh()
     return data
   }
   function mount(node){
@@ -18,42 +44,44 @@ export function navigation(labels,render,stopAudio){
     stopAudio()
     controller=new AbortController()
     current=node
-    back.hidden=!history.length
+    refresh()
     const signal=controller.signal
     const cleanup=fn=>signal.addEventListener('abort',fn,{once:true})
     const later=(fn,ms)=>{
+      if(signal.aborted)return
       const timer=setTimeout(fn,ms)
       cleanup(()=>clearTimeout(timer))
     }
     function go(name,data={}){
+      if(signal.aborted)return
       checkpoint(name,data)
       mount(current)
     }
     function restart(){
       history.length=0
+      reset()
       mount({name:'start',data:{}})
     }
-    render({go,restart,get node(){return current},checkpoint,signal,cleanup,later})
+    const nav={go,restart,get node(){return current},checkpoint,signal,cleanup,later}
+    stamps.onclick=()=>{if(current.name!=='hub')go('hub')}
+    document.addEventListener('section-finished',()=>complete(nav),{signal})
+    render(nav)
   }
-  back.onclick=e=>{
-    e.stopPropagation()
-    if(history.length) mount(history.pop())
-  }
-  if(new URLSearchParams(location.search).get('dev')==='1' || location.hash==='#dev'){
+  back.onclick=()=>{if(history.length)mount(history.pop())}
+  if(dev){
     const menu=document.createElement('select')
     menu.id='jump'
     menu.setAttribute('aria-label','测试场景')
     menu.add(new Option('场景跳转',''))
-    for(const [id,label] of Object.entries(labels)) menu.add(new Option(label,id))
-    menu.onclick=e=>e.stopPropagation()
+    for(const [id,label] of Object.entries(labels))menu.add(new Option(label,id))
     menu.onchange=()=>{
       if(!menu.value)return
       history.length=0
-      if(menu.value!=='start') history.push({name:'start',data:{}})
+      if(menu.value!=='start')history.push({name:'start',data:{}})
       mount({name:menu.value,data:{preview:true}})
       menu.value=''
     }
     document.body.append(menu)
   }
-  mount({name:'start',data:{}})
+  mount(state.node||{name:'start',data:{}})
 }

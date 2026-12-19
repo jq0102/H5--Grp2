@@ -17,17 +17,16 @@ with sync_playwright() as p:
         a.set_default_timeout(12000)
         click=a.tap if touch else a.click
         tap=a.touchscreen.tap if touch else a.mouse.click
-        click('#unroll')
         click('#guide button')
+        click('#hub .active')
         a.wait_for_selector('#explore-clue')
         assert not a.locator('#arrival').count()
         a.locator('#panorama-position').evaluate("e=>{e.value=e.max*.7;e.dispatchEvent(new Event('input'))}")
         r=a.locator('.explore-layer').bounding_box()
         tap(r['x']+1310*r['width']/2172,r['y']+490*r['height']/724)
         a.wait_for_selector('#arrival button')
-        if not touch:a.emulate_media(reduced_motion='no-preference')
         click('#arrival button')
-        a.wait_for_selector('[data-state=TRACE_SKETCH]')
+        a.wait_for_selector('[data-state=bridge]')
         town=a.locator('#town')
         bar=a.locator('#near-position')
         scene=a.locator('#riverside')
@@ -40,47 +39,38 @@ with sync_playwright() as p:
             left=scene.bounding_box()['x']
             x,y=point(x,y)
             if touch:
-                for kind,offset in [('touchStart',0),('touchMove',25),('touchEnd',0)]:
+                for kind,offset in [('touchStart',0),('touchMove',85),('touchEnd',0)]:
                     cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[dict(x=x+offset,y=y)] if offset or kind=='touchStart' else []))
             else:
                 a.mouse.move(x,y)
                 a.mouse.down()
-                a.mouse.move(x+32,y,steps=5)
+                a.mouse.move(x+85,y,steps=5)
                 a.mouse.up()
-            if town.get_attribute('data-state')!='OBSERVE_BRIDGE':
-                assert scene.bounding_box()['x']==left
         def slide(right):
-            r=bar.bounding_box()
-            tap(r['x']+(r['width']-1 if right else 1),r['y']+22)
-            a.wait_for_timeout(180)
-        tap(*point(140,198))
-        assert town.get_attribute('data-state')=='TRACE_SKETCH'
+            bar.evaluate("(e,r)=>{e.value=r?e.max:e.min;e.dispatchEvent(new Event('input'))}",right)
         slide(False)
-        stroke(310,250)
-        assert town.get_attribute('data-state')=='TRACE_SKETCH'
-        for x in (88,102,116,130,144,158):
-            stroke(x,201)
-            if town.get_attribute('data-state')!='TRACE_SKETCH': break
-        a.wait_for_selector('[data-state=FIND_DIFFERENCES]')
-        assert a.locator('#detail-sketch.seen').count()==1,errors
-        assert a.inner_text('#compare-hint span')=='已发现遗漏景物：0/2'
-        for n,right in enumerate([touch,not touch],1):
-            slide(right)
-            for _ in range(2):
-                stroke(*( (938,54) if right else (310,250) ))
-                assert a.inner_text('#compare-hint span')==f'已发现遗漏景物：{n}/2'
-            a.wait_for_timeout(950)
-            a.screenshot(path=f'/tmp/check-{touch}-{n}.jpg')
-        assert town.get_attribute('data-state')=='OBSERVATION_COMPLETE'
+        stroke(300,253)
+        assert town.get_attribute('data-state')=='bridge'
+        slide(True)
+        stroke(916,55)
+        assert town.get_attribute('data-state')=='bridge'
+        tap(*point(655,110))
+        assert town.get_attribute('data-state')=='bridge'
+        stroke(644,109)
+        a.wait_for_selector('[data-state=shop]')
+        stroke(300,253)
+        a.wait_for_selector('[data-state=temple]')
+        stroke(916,55)
+        a.wait_for_selector('#archive button')
         assert a.inner_text('output')=='0/3' and not errors,errors
-        a.wait_for_selector('#archive button',timeout=20000)
-        assert a.locator('#archive strong').all_text_contents()==['桥桥有庙　庙庙有桥']
+        click('#archive button')
+        a.wait_for_selector('#hub .done')
+        assert '桥庙相连' in a.inner_text('#hub .active')
         click('#step-back')
-        a.wait_for_selector('[data-state=OBSERVATION_COMPLETE]')
-        assert a.locator('#archive').count()==0 and a.inner_text('#compare-hint span').endswith('2/2')
+        a.wait_for_selector('#archive button')
         click('#step-back')
-        a.wait_for_selector('[data-state=FIND_DIFFERENCES]')
-        assert a.inner_text('#compare-hint span').endswith('1/2')
+        a.wait_for_selector('[data-state=temple]')
+        assert a.locator('#archive').count()==0
         assert not errors,errors
         print('PASS touch=',touch,flush=True)
         a.close()

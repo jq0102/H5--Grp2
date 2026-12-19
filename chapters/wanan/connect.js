@@ -7,32 +7,12 @@ const outlines=[
  'M638 482 L656 432 L994 267 H1178 L1516 432 L1534 482 V511 H1262 C1214 301 958 301 910 511 H638Z',
  'M1785 257 Q1883 274 1961 175 Q2039 264 2140 260 L2110 315 L2080 325 V467 H2114 V517 H1809 V467 H1845 V325 L1810 311Z'
 ]
-function chimes(nav){
-  let audio
-  nav.cleanup(()=>audio?.close())
-  return complete=>{
-    const Engine=window.AudioContext||window.webkitAudioContext
-    if(!Engine)return
-    audio??=new Engine()
-    if(audio.state==='suspended')audio.resume()
-    const notes=complete?[523,659,784]:[523]
-    notes.forEach((hz,i)=>{
-      const tone=audio.createOscillator(),level=audio.createGain()
-      const start=audio.currentTime+.14*i
-      tone.frequency.value=hz
-      level.gain.setValueAtTime(0,start)
-      level.gain.linearRampToValueAtTime(.031,start+.018)
-      level.gain.exponentialRampToValueAtTime(.0001,start+.38)
-      tone.connect(level).connect(audio.destination)
-      tone.start(start)
-      tone.stop(start+.4)
-    })
-  }
-}
+import {mix} from '../../core/sound.js'
+
 export function connect({root,nav,diagram,advance,wait,write,reduced,map}){
   const {name,data}=nav.node
   const linked=new Set(name==='links'?data.linked:[0,1])
-  const sound=chimes(nav)
+  const sound=()=>mix.effect('link')
   root.innerHTML=`<div class="relation">
     <p class="instructions">一座桥，两座庙。<br>试着将它们连接起来，看看其中的联系。</p>
     <div class="drawing">
@@ -164,22 +144,19 @@ export function connect({root,nav,diagram,advance,wait,write,reduced,map}){
       return p
     }))
     if(!read&&!reduced())area.animate([{opacity:0},{opacity:1}],600)
-    for(const p of area.children){
-      if(nav.signal.aborted)return
-      p.className=''
-      await write(p,read)
-    }
+    await write(area,read)
     if(nav.signal.aborted)return
     const action=document.createElement(summary?'button':'small')
     action.className='relation-action'
     get('.relation').append(action)
     if(summary){
-      action.textContent='顺着桥头老街去看看'
-      action.onclick=()=>action.dispatchEvent(new CustomEvent('next-section',{bubbles:true,detail:'old-street'}))
+      action.textContent='返回长卷 →'
+      action.onclick=()=>document.dispatchEvent(new Event('section-finished'))
       return
     }
     action.textContent='点击继续'
-    root.onpointerup=e=>{if(e.pointerType==='touch')root.onclick?.()}
+    root.onpointerup=e=>{if(e.pointerType==='touch'&&e.isPrimary)root.onclick?.()}
+
     root.onclick=async()=>{
       root.onclick=root.onpointerup=null
       action.remove()

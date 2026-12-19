@@ -1,5 +1,6 @@
 import {restorations,art} from '../restore/painting.js'
 import {prepareScroll} from '../prologue/opening.js'
+import {mix} from '../../core/sound.js'
 import {layout} from '../prologue/layout.js'
 
 // Registered chapters own their masks, occlusion and subjects. In development only,
@@ -109,12 +110,17 @@ export function scrollView(ctx,root,panel,painting,marks){
   nav.cleanup(()=>observer.disconnect())
   function show(next){
     mode=next
-    detail=false
-    bar.value=.5
+    detail=next==='view'&&!!nav.node.data.detail
+    bar.value=detail?nav.node.data.position:.5
     bar.hidden=mode!=='view'
     resize()
   }
-  bar.oninput=()=>{detail=true;resize()}
+  function remember(){
+    nav.node.data.detail=detail
+    nav.node.data.position=Number(bar.value)
+    resize()
+  }
+  bar.oninput=()=>{detail=true;remember()}
   mount.onpointerdown=e=>{
     if(mode!=='view'||e.button!==0||!e.isPrimary)return
     mount.setPointerCapture(e.pointerId)
@@ -127,13 +133,13 @@ export function scrollView(ctx,root,panel,painting,marks){
     drag.moved=detail=true
     resize()
     bar.value=drag.value+dx/(mount.getBoundingClientRect().width-root.clientWidth)
-    resize()
+    remember()
   }
   mount.onpointerup=()=>{
     if(drag&&!drag.moved){
       detail=!detail
       if(!detail)bar.value=.5
-      resize()
+      remember()
     }
     drag=null
   }
@@ -149,8 +155,10 @@ export function scrollView(ctx,root,panel,painting,marks){
       const inset=mountSpec.w*(1-t)/2+mountSpec.x
       marks.forEach(mark=>mark.style.clipPath='inset(0 '+Math.max(0,mark.offsetLeft+mark.offsetWidth+inset-m.width)+'px 0 0)')
     }
+    mix.effect('roll')
     await animate(config.timing.unroll,t=>draw(1-t))
     await wait(1000)
+    mix.effect('unroll')
     await animate(config.timing.unroll,draw)
     animation.finish()
   }

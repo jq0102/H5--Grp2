@@ -1,7 +1,9 @@
+import {AncientBook,narrate,paragraphs} from '../../core/book.js'
 import {explore} from '../bridge/panorama.js'
 import {wash} from '../prologue/ink.js'
 import {interview} from '../fair/interview.js'
 import {art,painting,temple} from './painting.js'
+import {award} from '../../core/journey.js'
 import {cues} from './cues.js'
 
 export const restoreLabels={damaged:'破损长卷',abbot:'住持采访',repair:'局部赋彩',unlock:'桥庙记忆解锁'}
@@ -15,11 +17,6 @@ export function registerRestore(ctx){
     enter(ctx)
     return true
   }
-  document.addEventListener('next-section',event=>{
-    if(event.detail!=='restore-scroll'||nav.node.name!=='comparison')return
-    nav.checkpoint('damaged')
-    enter(ctx,document.getElementById('fair'))
-  },{signal:nav.signal})
   return false
 }
 
@@ -69,33 +66,9 @@ async function enter(ctx,from){
     if(!reduced())await el.animate([{opacity:1},{opacity:0}],{duration:650,fill:'forwards'}).finished
     el.remove()
   }
-  async function speak(panel,lines){
-    let skip=reduced()
-    panel.onclick=()=>{skip=true;typing.stop()}
-    const rows=lines.map(text=>{
-      const row=document.createElement('p')
-      for(const char of text){
-        const span=document.createElement('span')
-        span.className='waiting'
-        span.textContent=char
-        row.append(span)
-      }
-      panel.append(row)
-      return row
-    })
-    for(const row of rows){
-      for(const ch of row.children){
-        if(signal.aborted)return
-        ch.className=''
-        if(!skip){
-          typing.key(ch.textContent)
-          await wait(timing.character)
-        }
-      }
-      typing.stop()
-      if(!skip)await wait(320)
-    }
-    panel.onclick=null
+  function speak(panel,lines,read){
+    if(panel.matches('.fair-intro,.discovery'))AncientBook(panel)
+    return narrate(panel,paragraphs(panel,lines),{nav,typing,timing,reduced,read})
   }
   function browse(active=false){
     lock()
@@ -191,6 +164,8 @@ async function enter(ctx,from){
     })
     const progress={repair:0,colouring:0,life:0,gleam:0}
     for(const key of Object.keys(progress)){
+      if(key==='life')document.dispatchEvent(new CustomEvent('observation-sound',{detail:'market'}))
+      if(key==='colouring')document.dispatchEvent(new CustomEvent('observation-sound',{detail:'colour'}))
       await animate(duration[key],t=>{
         progress[key]=t
         paint(progress)
@@ -199,7 +174,7 @@ async function enter(ctx,from){
     }
     nav.node.data.done=true
     browse()
-    await wait(2000)
+    await wait(3000)
     if(!signal.aborted)finish()
   }
   function finish(){
@@ -208,31 +183,33 @@ async function enter(ctx,from){
   }
   async function unlock(){
     if(!pan)browse()
-    const panel=add('section','reward')
+    const panel=AncientBook(add('section','reward'))
     const badge=document.createElement('div')
     badge.className='award waiting'
-    badge.innerHTML='<strong>【桥庙记忆已解锁】</strong><p></p><p>你找到了桥和庙的关系，也看见了桥边曾经聚集的生活。</p><button>继续采风</button>'
+    badge.innerHTML='<strong>桥庙记忆已解锁 · 1/3</strong><p hidden>你找到了桥和庙的关系，也看见了桥边曾经聚集的生活。</p><button hidden>返回长卷 →</button>'
     const stamp=new Image()
     stamp.src=seal.src
     stamp.alt='桥庙记忆'
     badge.prepend(stamp)
-    const reading=speak(panel,reflection)
     panel.append(badge)
-    await reading
     if(signal.aborted)return
-    if(memory.trigger('temple')){
+    badge.classList.remove('waiting')
+    await wait(650)
+    if(signal.aborted)return
+    if(award('temple')){
       seal.parentElement.classList.remove('locked')
       seal.parentElement.setAttribute('aria-label','桥庙记忆已收集')
       document.querySelector('#memories output').textContent=memory.count+'/3'
       root.dispatchEvent(new CustomEvent('observation-sound',{detail:'memory-unlock',bubbles:true}))
     }
-    badge.querySelector('p').textContent='记忆进度：'+memory.count+'/3'
-    badge.classList.remove('waiting')
     const button=badge.querySelector('button')
-    button.disabled=true
-    await wait(1900)
-    button.disabled=false
-    button.onclick=()=>button.dispatchEvent(new CustomEvent('next-section',{detail:'chapter-two',bubbles:true}))
+    await wait(1250)
+    const words=document.createElement('div')
+    panel.insertBefore(words,badge)
+    await speak(words,reflection)
+    badge.querySelector('p').hidden=false
+    button.hidden=false
+    button.onclick=()=>document.dispatchEvent(new Event('section-finished'))
   }
 
   if(from)from.inert=true

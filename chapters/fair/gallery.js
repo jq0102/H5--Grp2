@@ -7,7 +7,7 @@ export function gallery(root,nav,images,reduced){
   const compare=document.createElement('div')
   compare.className='comparison'
   compare.innerHTML=`
-    <div class="pair">
+    <p class="browse-tip">翻阅昔日的庙会照片，看看二十年来发生了怎样的变化。</p><div class="pair">
       <figure>
         <h2>2005年</h2>
         <div class="frame"><div class="strip"></div>
@@ -26,8 +26,8 @@ export function gallery(root,nav,images,reduced){
         <figcaption>金泽庙会至今仍在延续，但活动规模、街市形式和参与方式已发生变化。2021年重阳庙会曾因疫情防控暂停相关集市与设摊活动。根据受访居民的回忆，如今的庙会氛围已与过去有所不同。</figcaption>
       </figure>
     </div>
-    <div class="ending" hidden><p>热闹没有完全消失，只是留下了另一种样子。</p>
-    <button hidden>把这些内容补回画卷</button></div>`
+    <div class="ending"><p class="waiting">热闹没有完全消失，只是留下了另一种样子。</p>
+    <button disabled>返回长卷 →</button></div>`
   root.append(compare)
   const get=s=>compare.querySelector(s)
   const dots=[...compare.querySelectorAll('.dots button')]
@@ -51,6 +51,7 @@ export function gallery(root,nav,images,reduced){
     const i=(index+3)%3
     const old=state.index
     if(i===old&&strip.childElementCount)return
+    if(old!==undefined&&old!==i)document.dispatchEvent(new CustomEvent('observation-sound',{detail:'photo'}))
     state.index=i
     strip.replaceChildren(images[i])
     if(!reduced()&&old!==undefined&&old!==i){
@@ -66,16 +67,17 @@ export function gallery(root,nav,images,reduced){
     }
     dots.forEach((dot,n)=>dot.setAttribute('aria-pressed',String(n===i)))
     get('.credits small').textContent='来源：'+credits[i]
-    get('.dots span').textContent=(i+1)+'/3'
+    get('.dots span').textContent='已查看历史照片：'+viewed.size+'/3'
     const seen=()=>{
       if(state.index!==i||nav.signal.aborted)return
       viewed.add(i)
       state.viewed=[...viewed]
-      if(viewed.size===3&&get('.ending').hidden){
-        get('.ending').hidden=false
+      get('.dots span').textContent='已查看历史照片：'+viewed.size+'/3'
+      if(viewed.size===3&&get('.ending button').disabled){
+        get('.ending p').className=''
         const next=get('.ending button')
-        nav.later(()=>{next.hidden=false},reduced()?0:1350)
-        next.onclick=()=>next.dispatchEvent(new CustomEvent('next-section',{detail:'restore-scroll',bubbles:true}))
+        nav.later(()=>{next.disabled=false},reduced()?0:1350)
+        next.onclick=()=>document.dispatchEvent(new Event('section-finished'))
       }
     }
     if(reduced()||old===undefined)seen()

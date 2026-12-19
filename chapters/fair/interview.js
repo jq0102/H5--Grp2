@@ -1,3 +1,4 @@
+import {mix} from '../../core/sound.js'
 // Seconds measured from the supplied captioned recording. Silence keeps the line clear.
 const cues=[
   [0,1.3,'一年两次庙会'],
@@ -38,14 +39,21 @@ export function interview(root,nav,url,finish,options={}){
       <time></time><button class="restart">重播</button>
     </div>`
   if(options.label)box.querySelector('.speaker').lastChild.textContent=options.label
-  if(options.seekable)box.querySelector('progress').outerHTML=
+  box.querySelector('progress').outerHTML=
     '<input aria-label="采访进度" type="range" min="0" max="1" step="0.0001" value="0">'
+  const seek=box.querySelector('input')
+  seek.insertAdjacentHTML('beforebegin','<button class="rewind" aria-label="后退5秒">−5秒</button>')
+  seek.insertAdjacentHTML('afterend','<button class="forward" aria-label="前进5秒">+5秒</button>')
+  box.querySelector('.soundbar').insertAdjacentHTML('beforeend','<input class="loudness" aria-label="采访音量" type="range" min="0" max="1" value=".94" step=".01">')
   root.append(box)
   const audio=document.createElement('audio')
   const play=box.querySelector('.play'),bar=box.querySelector('progress,input')
   const text=box.querySelector('p'),time=box.querySelector('time')
   box.append(audio)
-  let frame,started=false
+  const volume=mix.speech(audio,nav)
+  const level=box.querySelector('.loudness')
+  level.oninput=()=>volume(+level.value)
+  let frame,started=false,completed=false
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
   function sync(){
     const t=audio.currentTime
@@ -59,7 +67,7 @@ export function interview(root,nav,url,finish,options={}){
       }
     }
     const duration=audio.duration||options.duration||40.23
-    if(options.fadeOut)audio.volume=Math.max(0,Math.min(1,(duration-t)/options.fadeOut))
+    volume(level.value*(options.fadeOut?Math.max(0,Math.min(1,(duration-t)/options.fadeOut)):1))
     bar.value=t/duration
     const stamp=clockText(t)+' / '+clockText(duration)
     if(time.textContent!==stamp)time.textContent=stamp
@@ -88,21 +96,35 @@ export function interview(root,nav,url,finish,options={}){
       document.body.append(host)
       host.animate([{opacity:1},{opacity:0}],{duration:360}).finished.then(()=>host.remove())
     }
-    audio.onended=audio.onloadedmetadata=audio.onplay=audio.onpause=audio.onseeked=null
+    audio.onerror=audio.onended=audio.onloadedmetadata=audio.onplay=audio.onpause=audio.onseeked=null
     stop()
     audio.removeAttribute('src')
     audio.load()
   })
+  audio.onerror=()=>{
+    if(nav.signal.aborted)return
+    stop()
+    audio.dispatchEvent(new Event('speech-finished'))
+    box.classList.add('playing')
+    text.textContent='录音未能载入，请重试。'
+    play.textContent='重试'
+  }
   audio.onloadedmetadata=()=>{
-    if(state.seconds&&!state.finished)audio.currentTime=state.seconds
+    if(state.seconds&&!state.finished)audio.currentTime=Math.min(state.seconds,Math.max(0,audio.duration-1))
     sync()
   }
-  if(options.seekable)bar.oninput=()=>{
-    if(!Number.isFinite(audio.duration))return
-    audio.currentTime=bar.value*audio.duration
+  function seekTo(t){
+    if(completed||!Number.isFinite(audio.duration))return
+    started=true
+    box.classList.add('playing')
+    audio.currentTime=Math.max(0,Math.min(t,audio.duration))
     state.seconds=audio.currentTime
     sync()
+    if(t>=audio.duration)finishOnce()
   }
+  bar.oninput=()=>seekTo(+bar.value*audio.duration)
+  box.querySelector('.rewind').onclick=()=>seekTo(audio.currentTime-5)
+  box.querySelector('.forward').onclick=()=>seekTo(audio.currentTime+5)
   audio.onseeked=sync
   audio.onplay=()=>{
     started=true
@@ -116,8 +138,12 @@ export function interview(root,nav,url,finish,options={}){
     play.textContent='播放'
     sync()
   }
-  audio.onended=()=>{
-    if(nav.signal.aborted||state.finished)return
+  audio.onended=finishOnce
+  function finishOnce(){
+    if(nav.signal.aborted||completed)return
+    completed=true
+    stop()
+    audio.dispatchEvent(new Event('speech-finished'))
     state.finished=true
     box.inert=true
     if(!options.fade){
@@ -127,6 +153,7 @@ export function interview(root,nav,url,finish,options={}){
     finish(box)
   }
   async function start(replay){
+    if(audio.error)audio.load()
     if(replay||state.finished){
       state.finished=false
       audio.currentTime=0
@@ -139,6 +166,7 @@ export function interview(root,nav,url,finish,options={}){
   box.querySelector('.restart').onclick=()=>start(true)
   if(state.finished)play.textContent='再听一次'
   audio.preload='metadata'
+  // Local blobs allow seeking on static servers without Range support.
   audio.src=url
   sync()
   if(options.autoplay&&!state.finished)start(false)

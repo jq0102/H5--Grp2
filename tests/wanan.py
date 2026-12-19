@@ -16,6 +16,7 @@ with sync_playwright() as p:
   tap=a.tap if w==1024 else a.click
   a.select_option('#jump','book')
   tap('#archive button')
+  tap('#hub .active')
   a.wait_for_selector('.fragment small')
   tap('.fragment')
   a.wait_for_selector('.question')
@@ -52,15 +53,14 @@ with sync_playwright() as p:
   assert drawing.locator('line').count()==2
   tap('small.relation-action')
   a.wait_for_selector('button.relation-action')
-  assert a.inner_text('button.relation-action')=='顺着桥头老街去看看'
+  assert a.inner_text('button.relation-action')=='返回长卷 →'
   assert not a.locator('#archive').count()
   assert drawing.bounding_box()==before and drawing.locator('line').count()==2
   assert '金泽地处江南水网地区' in a.inner_text('.meaning')
-  a.evaluate("document.addEventListener('next-section',e=>window.dest=e.detail)")
+
   tap('button.relation-action')
-  assert a.evaluate('window.dest')=='old-street'
-  a.wait_for_selector('.fair-intro small')
-  for key in ['button.relation-action','small.relation-action','.operation small','.operation small','.citation button','.question','.fragment small','#archive button']:
+  a.wait_for_selector('#hub .active')
+  for key in ['button.relation-action','small.relation-action','.operation small','.operation small','.citation button','.question','.fragment small','#hub .active','#archive button']:
    tap('#step-back')
    a.wait_for_selector(key)
    if key=='.operation small':print(a.inner_text(key))

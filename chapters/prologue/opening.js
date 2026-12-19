@@ -1,3 +1,5 @@
+export const openingEase=t=>(1-Math.cos(Math.PI*t))/2
+
 // The moving ends are windows onto the original frame, in its own pixel space.
 export function prepareScroll(room,mount,frame,line,closedImage,{closed,timing,frame:outer,line:paper}) {
   const half=paper.w/2
@@ -70,7 +72,7 @@ export function prepareScroll(room,mount,frame,line,closedImage,{closed,timing,f
       function tick(now){
         const elapsed=Math.max(0,now-startTime)
         if(elapsed>=timing.unroll) return resolve()
-        draw((1-Math.cos(Math.PI*elapsed/timing.unroll))/2)
+        draw(openingEase(elapsed/timing.unroll))
         requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)

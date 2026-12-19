@@ -1,5 +1,6 @@
 import {openBook} from './book.js'
-import {highlight,brushSound} from './brush.js'
+import {mix} from '../../core/sound.js'
+import {highlight} from './brush.js'
 // Coordinates are fractions of the source width, expressed in thousandths.
 // The painting already contains the sketch, shop and pan.
 const details={
@@ -7,10 +8,9 @@ const details={
     path:'M448 153 Q562 82 670 80 Q760 80 902 143 L816 218 L772 233 C758 95 544 107 545 229 L456 244Z',
     text:'这是一座供人通行的桥。\n人们从这里经过，走向河的另一岸。',x:647,y:56
   },
-  sketch:{path:'M35 219 C68 204 103 182 144 182 Q190 182 242 210 L252 276 L211 275 L197 266 C196 190 123 183 118 266 L93 277 L42 276Z'},
   shop:{
     path:'M293 254 Q296 230 308 201 Q334 178 342 210 L347 267 Q319 290 291 266Z',
-    text:'发现遗漏的生活痕迹',x:326,y:76
+    text:'发现遗漏的生活痕迹',x:350,y:76
   },
   temple:{
     path:'M923 0 Q950 23 1000 17 L1000 92 Q942 110 892 101 L939 67 Q886 63 879 25 Q907 48 953 41 Q925 25 923 0Z',
@@ -55,7 +55,7 @@ export async function approach(town,far,near,focus,duration){
   const ratio=near.naturalHeight/near.naturalWidth
   const width=Math.max(town.clientWidth,town.clientHeight/ratio)
   const height=width*ratio
-  const offset=0
+  const offset=Math.max(0,Math.min(width-town.clientWidth,width*.65-town.clientWidth/2))
   const progress=width>town.clientWidth?offset/(width-town.clientWidth):.5
   scene.style.setProperty('--position',progress)
   if(duration){
@@ -109,16 +109,20 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   hint.id='compare-hint'
   hint.setAttribute('aria-live','polite')
   const {cleanup,later,node,checkpoint}=nav
-  const rustle=brushSound(nav)
+  const rustle=()=>mix.effect('brush')
   const snapshot=node.data
-  bar.value=snapshot.position??(node.name==='search'?.4:0)
+  bar.value=snapshot.position??bar.value
   scene.style.setProperty('--position',bar.value)
   cleanup(()=>{bar.remove();hint.remove()})
   document.body.append(bar,hint)
   let stroke
   function fit(){
     end()
-    bar.hidden=scene.offsetWidth<=town.clientWidth
+    // The left 26% of this source contains a baked-in easel.
+    const distance=scene.offsetWidth-town.clientWidth
+    bar.min=distance>0?Math.min(1,.263*scene.offsetWidth/distance):0
+    bar.hidden=distance<=0||Number(bar.min)>=1||town.dataset.state==='BOOK'
+    scene.style.setProperty('--position',bar.value)
   }
   const watcher=new ResizeObserver(fit)
   watcher.observe(town)
@@ -126,111 +130,83 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   bar.oninput=()=>{
     end()
     nav.node.data.position=Number(bar.value)
+    nav.node.data.adjusted=true
     scene.style.setProperty('--position',bar.value)
   }
   brush.decode().then(()=>brushCursor(town,brush)).catch(()=>console.warn('毛笔素材加载失败'))
   cue(town,'water')
-  const found=new Set(snapshot.found||[])
-  let traced=snapshot.traced||0
-  const count=document.createElement('span')
-  function message(id){
+  const order=['bridge','shop','temple']
+  const prompts=['沿着古桥的轮廓描摹，观察这座连接两岸的桥。','桥边似乎还有些生活的痕迹，循着烟火气找找看。','抬眼望去，桥边的庙宇似乎还藏着另一段故事。']
+  const steps=document.createElement('div')
+  steps.id='trace-steps'
+  for(const text of ['描摹古桥','寻访烟火','发现庙宇']){
+    const label=document.createElement('span')
+    label.textContent=text
+    steps.append(label)
+  }
+  document.body.append(steps)
+  cleanup(()=>steps.remove())
+  let index=({board:0,search:1,temple:2,complete:3,book:3})[node.name]??0
+  let busy=false,traced=0
+  function targets(){return busy||index>=3?[]:[order[index]]}
+  function stage(){
+    busy=false
+    traced=0
+    for(const [i,id] of order.entries()){
+      highlight(shapes[id],i===index?'seeking':null)
+      steps.children[i].className=i===index?'now':i<index?'past':''
+    }
+    scene.classList.toggle('simmer',index===1)
+    if(index===3){
+      hint.hidden=steps.hidden=bar.hidden=true
+      town.dataset.state='BOOK'
+      town.style.cursor='auto'
+      openBook(nav,typing,timing,reduced)
+      return
+    }
+    town.dataset.state=order[index]
+    hint.textContent=prompts[index]
+    const tip=document.createElement('span')
+    tip.textContent='拖动底部滑条：移动画面；按住鼠标或用手指滑动：毛笔描摹。'
+    hint.append(tip)
+    const distance=scene.clientWidth-town.clientWidth
+    if(distance<=0)return
+    const from=Number(bar.value)
+    const center=[.65,.32,.945][index]*scene.clientWidth
+    const target=Math.min(1,Math.max(Number(bar.min),(center-town.clientWidth/2)/distance))
+    if(node===nav.node&&snapshot.adjusted)return
+    const start=performance.now()
+    function focus(now){
+      if(nav.signal.aborted)return
+      const t=reduced()?1:Math.min(1,Math.max(0,(now-start)/950))
+      bar.value=from+(target-from)*(.5-.5*Math.cos(Math.PI*t))
+      scene.style.setProperty('--position',bar.value)
+      if(t<1)requestAnimationFrame(focus)
+      else {busy=false;bar.disabled=false}
+    }
+    busy=true
+    bar.disabled=true
+    focus(start)
+  }
+  function mark(id){
+    busy=true
+    end()
+    cue(town,id==='temple'?'bell':'confirm')
+    highlight(shapes[id],'seen')
     const {x,y,text}=details[id]
     const note=document.createElement('p')
     note.className='observation-note'
     note.style.left=x/10+'%'
-    note.style.top=y/height*100+'%'
+    note.style.top=Math.max(82,y)/height*100+'%'
     note.textContent=text
     scene.append(note)
-    if(id!=='temple') later(()=>note.remove(),5200)
+    later(()=>{
+      note.remove()
+      checkpoint(['search','temple','book'][index++],{position:Number(bar.value)})
+      stage()
+    },reduced()?20:id==='shop'?1700:3200)
   }
-  function position(){
-    return {position:Number(bar.value),found:[...found]}
-  }
-  function book(){
-    end()
-    bar.disabled=true
-    town.dataset.state='BOOK'
-    town.style.cursor='auto'
-    hint.hidden=true
-    openBook(nav,typing,timing,reduced)
-  }
-  function search(){
-    town.dataset.state='FIND_DIFFERENCES'
-    highlight(shapes.sketch,'seen')
-    for(const id of ['shop','temple'])highlight(shapes[id],found.has(id)?'seen':'seeking')
-    scene.classList.toggle('simmer',!found.has('shop'))
-    hint.textContent='再仔细看看眼前的景象，找出那些尚未被画进画稿的事物，并用毛笔描摹它们。'
-    count.textContent='已发现遗漏景物：'+found.size+'/2'
-    hint.append(count)
-  }
-  function review(){
-    town.dataset.state='OBSERVE_BRIDGE'
-    highlight(shapes.sketch,'seen')
-    hint.textContent=''
-    hint.hidden=true
-    bar.disabled=true
-    const from=Number(bar.value)
-    const distance=scene.clientWidth-town.clientWidth
-    const target=distance>0?Math.min(1,Math.max(0,(.65*scene.clientWidth-town.clientWidth/2)/distance)):0
-    const start=performance.now()
-    function focus(now){
-      if(nav.signal.aborted)return
-      const t=reduced()?1:Math.min(1,Math.max(0,(now-start)/1400))
-      bar.value=from+(target-from)*(.5-.5*Math.cos(Math.PI*t))
-      scene.style.setProperty('--position',bar.value)
-      if(t<1)return requestAnimationFrame(focus)
-      message('bridge')
-      later(()=>{
-        hint.hidden=false
-        bar.disabled=false
-        checkpoint('search',position())
-        search()
-      },3600)
-    }
-    requestAnimationFrame(focus)
-  }
-  function mark(id){
-    cue(town,'confirm')
-    if(id==='sketch'){
-      checkpoint('review',position())
-      review()
-      return
-    }
-    found.add(id)
-    checkpoint(found.size===2?'complete':'search',position())
-    message(id)
-    search()
-    if(found.size===2){
-      town.dataset.state='OBSERVATION_COMPLETE'
-      later(()=>hint.classList.add('finished'),3100)
-      later(()=>{
-        checkpoint('book',position())
-        book()
-      },4000)
-    }
-  }
-  if(node.name==='book')book()
-  else if(node.name==='review')review()
-  else if(node.name==='complete'){
-    search()
-    town.dataset.state='OBSERVATION_COMPLETE'
-    const reopen=document.createElement('button')
-    reopen.textContent='翻开古书'
-    reopen.onclick=()=>{checkpoint('book',position());book()}
-    hint.replaceChildren(count,reopen)
-    message('temple')
-  }else if(node.name==='search'){
-    search()
-    if(found.has('temple'))message('temple')
-  }else{
-    town.dataset.state='TRACE_SKETCH'
-    highlight(shapes.sketch,'seeking')
-    hint.textContent='看看你的画稿，用笔描摹画中已有的景物。'
-  }
-  function targets(){
-    return town.dataset.state==='TRACE_SKETCH'?['sketch']:
-      town.dataset.state==='FIND_DIFFERENCES'?['shop','temple'].filter(id=>!found.has(id)):[]
-  }
+  stage()
   function end(){
     if(!stroke) return
     if(stroke.started) cue(town,'brush-stop')
@@ -241,7 +217,7 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
     line.setAttribute('d','M'+a.x+' '+a.y+' L'+b.x+' '+b.y)
     line.classList.add('trace')
     svg.append(line)
-    line.animate([{opacity:.58},{opacity:0}],reduced()?120:650).finished.then(()=>line.remove())
+    line.animate([{opacity:.36},{opacity:0}],reduced()?120:650).finished.then(()=>line.remove())
   }
   function point(e){
     const r=scene.getBoundingClientRect()
@@ -274,14 +250,11 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
     const steps=Math.ceil(distance/4)
     for(let i=0;i<=steps;i++){
       const p=new DOMPoint(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps)
-      const hit=ids.find(id=>!found.has(id) && shapes[id].isPointInFill(p))
-      if(hit==='sketch'){
-        traced+=distance/(steps+1)
-        nav.node.data.traced=traced
-        shapes.sketch.style.strokeWidth=1.6+Math.min(1,traced/38)
-        if(traced<38)continue
-      }
+      const hit=ids.find(id=>shapes[id].isPointInFill(p))
       if(hit){
+        if(index===1)cue(town,'boil')
+        traced+=distance/(steps+1)
+        if(traced<(index===0?30:12))continue
         stroke.done=true
         mark(hit)
         break
