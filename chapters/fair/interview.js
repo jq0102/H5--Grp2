@@ -116,6 +116,7 @@ export function interview(root,nav,url,finish,options={}){
   function seekTo(t){
     if(completed||!Number.isFinite(audio.duration))return
     started=true
+    if(options.persistent)state.finished=false
     box.classList.add('playing')
     audio.currentTime=Math.max(0,Math.min(t,audio.duration))
     state.seconds=audio.currentTime
@@ -141,10 +142,11 @@ export function interview(root,nav,url,finish,options={}){
   audio.onended=finishOnce
   function finishOnce(){
     if(nav.signal.aborted||completed)return
-    completed=true
+    completed=!options.persistent
     stop()
     audio.dispatchEvent(new Event('speech-finished'))
     state.finished=true
+    if(options.persistent)return finish(box)
     box.inert=true
     if(!options.fade){
       box.classList.add('leaving')

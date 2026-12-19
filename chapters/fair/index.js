@@ -8,7 +8,7 @@ export const fairLabels={
 }
 const fairCopy={
   intro:['桥和庙的关系已经找到了。','可如果画卷里只有桥和庙，桥边依然是空的。','这里曾经还有一段更热闹的生活。'],
-  photo:['时间表还在。','这些日子提醒你，庙会并不是只存在于过去。','可是，今天的庙会，还是居民记忆里的那个样子吗？']
+  photo:['时间表还在。\n这些日子提醒你，庙会并不是只存在于过去。','可是，今天的庙会，\n还是居民记忆里的那个样子吗？']
 }
 function fairAsset(file){return 'chapters/fair/assets/'+file}
 function fairArt(file,label){
@@ -119,7 +119,7 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
   async function showPhoto(bounds){
     const overlay=document.createElement('div')
     overlay.className='schedule'
-    overlay.innerHTML=`<figure><div class="flip"><div class="front"></div></div>
+    overlay.innerHTML=`<figure><div class="print"><div class="flip"><div class="front"></div></div></div>
       <figcaption>颐浩禅寺 · 2026年法会时间安排表</figcaption></figure>
       <div class="account"><div class="words"></div><div class="recording"></div></div>`
     const flip=overlay.querySelector('.flip')
@@ -130,9 +130,9 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     flip.firstElementChild.append(art.cloneNode())
     flip.append(calendar)
     root.append(overlay)
-    // Frame the quiet street behind the photo without changing the saved pan position.
+    // Frame the temple gate behind the photo without changing the saved pan position.
     if(bounds&&!reduced())art.style.transition='object-position 1.1s ease-in-out'
-    art.style.objectPosition='0% 50%'
+    art.style.objectPosition='50% 50%'
     if(bounds&&!reduced()){
       overlay.dispatchEvent(new CustomEvent('observation-sound',{detail:'paper-flip',bubbles:true}))
       const box=flip.getBoundingClientRect()
@@ -155,10 +155,39 @@ async function enterFair({nav,typing,timing,reduced,scroll},from){
     if(signal.aborted)return
     const url=blob?URL.createObjectURL(blob):file
     if(blob)cleanup(()=>URL.revokeObjectURL(url))
-    const box=interview(root,nav,url,ready)
+    const box=interview(root,nav,url,ready,{persistent:true})
     recording.append(box)
-    if(nav.node.data.finished)ready()
+    const heading=recording.querySelector('h2')
+    heading.prepend(box.querySelector('.speaker svg'))
+    box.querySelector('.speaker').remove()
+    box.querySelector('.loudness').remove()
+    const seek=box.querySelector('input')
+    const wave=document.createElement('div')
+    wave.className='wave'
+    seek.before(wave)
+    wave.append(seek)
+    // Relative RMS amplitude of 64 equal intervals of resident.mp3.
+    const levels=[80, 55, 24, 85, 95, 56, 82, 52, 77, 73, 68, 72, 32, 54, 62, 57, 29, 67, 34, 60, 30, 41, 84, 72, 59, 56, 65, 49, 64, 61, 52, 50, 34, 31, 39, 27, 44, 51, 33, 31, 61, 49, 34, 57, 28, 51, 67, 52, 78, 50, 62, 60, 53, 24, 44, 70, 57, 64, 45, 51, 56, 37, 52, 63]
+    for(const level of levels){
+      const bar=document.createElement('i')
+      bar.style.height=level+'%'
+      wave.append(bar)
+    }
+    const audio=box.querySelector('audio')
+    const syncWave=()=>{
+      const index=Math.floor(+seek.value*levels.length)
+      wave.querySelectorAll('i').forEach((bar,i)=>{
+        bar.classList.toggle('heard',i<index)
+        bar.classList.toggle('current',i===index)
+      })
+      box.classList.toggle('running',!audio.paused)
+    }
+    for(const event of ['play','pause','seeked','timeupdate','ended'])audio.addEventListener(event,syncWave)
+    seek.addEventListener('input',syncWave)
+    syncWave()
+    if(nav.node.data.finished||nav.node.data.heard)ready()
     function ready(){
+      nav.node.data.heard=true
       if(recording.querySelector('.compare-next'))return
       const button=document.createElement('button')
       button.className='compare-next'
