@@ -18,7 +18,9 @@ function prepare(canvas,line,town,atlas,spec){
   if(town){
     const view=town.firstElementChild
     const crop=framing(w,h,view)
-    s.drawImage(view,-crop.start,(h-crop.height)/2,crop.width,crop.height)
+    const left=town.focusY?(w-crop.width)/2:-crop.start
+    const top=(h-crop.height)*(town.focusY?.()??.5)
+    s.drawImage(view,left,top,crop.width,crop.height)
   }else{
     // Wet paper beneath the scroll before the shaft moves across it.
     const paper=s.createLinearGradient(0,0,0,h)
@@ -29,7 +31,7 @@ function prepare(canvas,line,town,atlas,spec){
   }
 
   const mask=document.createElement('canvas')
-  const mw=mask.width=560
+  const mw=mask.width=town?.maskWidth??560
   const mh=mask.height=Math.round(mw*h/w)
   const m=mask.getContext('2d',{willReadFrequently:true})
   const fw=atlas.naturalWidth/spec.columns, fh=atlas.naturalHeight/spec.rows

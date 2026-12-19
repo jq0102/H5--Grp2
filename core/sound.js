@@ -261,4 +261,4 @@ async function key(ch){
   src.start()
   current={g,src}
 }
-export const mix={scene:change,effect,install,speech,typing:{key,stop,unlock}}
+export const mix={scene:change,preloadFinale:()=>ac&&sample(tracks[2].file),effect,install,speech,typing:{key,stop,unlock}}

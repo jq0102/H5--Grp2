@@ -2,7 +2,10 @@ import {chapters,memory,state,save,dev,currentSection,finaleReady} from '../../c
 import {painting} from '../restore/painting.js'
 import {explore} from '../bridge/panorama.js'
 
-export async function hub(nav,line,reduced,ink){
+import {preloadFinale,returnToStudio} from '../finale/index.js'
+
+export async function hub(ctx,ink){
+  const {nav,line,reduced}=ctx
   const root=document.createElement('main')
   root.id='hub'
   const sections=chapters.flatMap(c=>c.sections)
@@ -42,7 +45,15 @@ export async function hub(nav,line,reduced,ink){
   const observer=new MutationObserver(sync)
   observer.observe(overlay,{attributes:true,attributeFilter:['style']})
   sync()
-  nav.cleanup(()=>{observer.disconnect();view.lock();view.dispose();root.remove()})
+  function dispose(){
+    if(!root.isConnected)return
+    observer.disconnect()
+    view.lock()
+    view.dispose()
+    root.remove()
+  }
+  nav.cleanup(dispose)
+  if(active===finale)preloadFinale(ctx)
   if(ink){
     await ink.animate([{opacity:1},{opacity:0}],{duration:550,easing:'ease-out'}).finished
     ink.hidden=true
@@ -77,7 +88,15 @@ export async function hub(nav,line,reduced,ink){
       b.onpointerdown=()=>b.style.scale='.96'
       b.onlostpointercapture=b.onpointerleave=b.onpointerup=()=>b.style.scale=''
     }
-    b.onclick=()=>{if(!b.disabled)nav.go(s.id)}
+    b.onclick=()=>{
+      if(b.disabled||root.inert)return
+      if(s!==finale)return nav.go(s.id)
+      root.inert=true
+      returnToStudio(ctx,dispose).catch(error=>{
+        console.error(error)
+        root.inert=false
+      })
+    }
     anchors.append(b)
   }
   if(active&&nav.node.data.focus){

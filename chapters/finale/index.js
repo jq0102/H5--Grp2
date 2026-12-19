@@ -4,6 +4,7 @@ import {compose,scrollView} from './scroll.js'
 import {interview} from '../fair/interview.js'
 import {voice} from './cues.js'
 import {references} from './references.js'
+import {studioFocus} from '../prologue/layout.js'
 import {wash} from '../prologue/ink.js'
 
 export const finaleLabels={
@@ -39,8 +40,69 @@ export function registerFinale(ctx){
 import {mix} from '../../core/sound.js'
 import {state,save} from '../../core/journey.js'
 
-async function enter(ctx){
-  const {nav,typing,config,reduced,background,closedImage,preview,memory}=ctx
+// Detached, single-use plates. Preparing all three layers never awards a memory.
+let pendingStudio,recording
+function loadRecording(){
+  return recording??=fetch(voice.url).then(r=>r.ok?r.blob():null).catch(()=>null)
+}
+async function prepareStudio(ctx){
+  function image(src){
+    const img=new Image()
+    img.src=src
+    return img
+  }
+  const marks=['temple','water','market'].map(name=>image('chapters/finale/assets/'+name+'.png'))
+  const seals=ctx.config.seals.map(item=>image('chapters/prologue/assets/'+item.file))
+  const studio=ctx.background.cloneNode()
+  const paper=image('chapters/bridge/assets/book.png')
+  const [painting]=await Promise.all([compose(ctx,3),
+    ...[studio,ctx.frame,paper,...marks,...seals].map(img=>img.decode())])
+  return {painting,marks,seals,studio,paper}
+}
+export function preloadFinale(ctx){
+  mix.preloadFinale()
+  if(voice.url)loadRecording()
+  if(!pendingStudio){
+    pendingStudio=prepareStudio(ctx)
+    // Failed speculative loads must not prevent retrying on entry.
+    pendingStudio.catch(()=>{pendingStudio=null})
+  }
+  return pendingStudio
+}
+
+export async function returnToStudio(ctx,dispose){
+  const {nav,reduced,background,atlas,config}=ctx
+  const start=performance.now()
+  const ink=document.createElement('canvas')
+  ink.className='finale-ink'
+  document.body.append(ink)
+  nav.cleanup(()=>ink.remove())
+  try{
+    const ready=preloadFinale(ctx)
+    if(!reduced()){
+      mix.effect('ink')
+      const room={firstElementChild:background,maskWidth:400,focusY:()=>studioFocus(innerWidth,innerHeight,config.desk)}
+      await wash(ink,ink,room,{drop:0,bloom:320},()=>{},atlas,config.ink)
+    }
+    const prepared=await ready
+    if(nav.signal.aborted)return
+    pendingStudio=null
+    // Retain the decoded room and the same music session across the checkpoint.
+    dispose()
+    nav.checkpoint('stamping')
+    await enter(ctx,prepared)
+    if(!nav.signal.aborted&&!reduced()){
+      // Include mask preparation and layout in the same transition budget.
+      const duration=Math.max(150,620-(performance.now()-start))
+      await ink.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out'}).finished
+    }
+  }finally{
+    ink.remove()
+  }
+}
+
+async function enter(ctx,prepared){
+  const {nav,typing,config,reduced,closedImage,preview,memory}=ctx
   const {signal,node,cleanup}=nav
   const root=document.createElement('div')
   root.id='finale'
@@ -75,33 +137,27 @@ async function enter(ctx){
     nav.checkpoint(name,{preview,...data})
     root.dataset.stage=name
   }
-  const studio=background.cloneNode()
+  const {studio,painting,marks,seals}=prepared??await prepareStudio(ctx)
+  if(signal.aborted)return
   studio.removeAttribute('id')
   studio.hidden=false
   studio.className='studio'
   root.append(studio)
   const panel=AncientBook(add('section','instructions'))
   const copy=['你带着三份记忆，回到了画案前。','将收集到的印章，盖回画卷的留白处。']
-  const rows=copy.map(s=>add('p','',panel,s))
+  copy.forEach(s=>add('p','',panel,s))
   const tray=add('div','tray',panel)
   const status=add('small','',panel)
-  const marks=['temple','water','market'].map(name=>{
-    const mark=new Image()
-    mark.src='chapters/finale/assets/'+name+'.png'
-    mark.className='imprint'
-    return mark
-  })
-  const buttons=config.seals.map(item=>{
+  for(const mark of marks)mark.className='imprint'
+  const buttons=config.seals.map((item,i)=>{
     const b=add('button','stone',tray)
     b.disabled=true
-    const img=add('img','',b)
-    img.src='chapters/prologue/assets/'+item.file
+    const img=seals[i]
+    b.append(img)
     img.draggable=false
     add('span','',b,item.label)
     return b
   })
-  const [painting]=await Promise.all([compose(ctx),...marks.map(m=>m.decode()),...buttons.map(b=>b.firstChild.decode())])
-  if(signal.aborted)return
   document.body.dataset.chapter='bridge'
   document.body.dataset.phase='finale'
   document.getElementById('town').hidden=true
@@ -126,32 +182,6 @@ async function enter(ctx){
     buttons.forEach((b,i)=>b.disabled=i!==count)
   }
   update()
-  async function welcome(){
-    buttons.forEach(b=>b.disabled=true)
-    panel.style.visibility='hidden'
-    tray.classList.add('waiting')
-    status.classList.add('waiting')
-    if(!reduced()){
-      mix.effect('ink')
-      const ink=add('canvas','ink')
-      studio.style.opacity=0
-      root.querySelector('.mounted').style.opacity=0
-      await wash(ink,ink,{firstElementChild:studio},{...config.timing,drop:0,bloom:1550},()=>{},ctx.atlas,config.ink)
-      if(signal.aborted)return
-      studio.style.opacity=''
-      root.querySelector('.mounted').style.opacity=1
-      await fade(ink)
-    }
-    await wait(1000)
-    panel.style.visibility=''
-    panel.classList.add('appear')
-    await narrate(panel,rows,{nav,typing,timing:config.timing.guide,reduced})
-    if(signal.aborted)return
-    next('stamping',{count})
-    tray.className='tray appear'
-    status.className='appear'
-    update()
-  }
   buttons.forEach((b,i)=>b.onclick=async()=>{
     if(i!==count||b.disabled)return
     buttons.forEach(item=>item.disabled=true)
@@ -220,7 +250,7 @@ async function enter(ctx){
     await wait(1250)
     if(signal.aborted)return
     if(!voice.url)return afterVoice()
-    const blob=await fetch(voice.url,{signal}).then(r=>r.ok?r.blob():null).catch(()=>null)
+    const blob=await loadRecording()
     if(signal.aborted)return
     const url=blob?URL.createObjectURL(blob):voice.url
     if(blob)cleanup(()=>URL.revokeObjectURL(url))
@@ -312,7 +342,7 @@ async function enter(ctx){
   }
   if(['studioEnd','stamping','flow'].includes(node.name)){
     view.reveal(0)
-    if(node.name==='studioEnd'&&count<3)welcome()
+    if(node.name==='studioEnd'&&count<3)next('stamping',{count})
     if(node.name==='flow'||count===3)flow()
     return
   }
