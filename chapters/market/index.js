@@ -27,7 +27,11 @@ const places=[
 const town=[[77,'普济桥头聊天'],[78,'游船靠岸'],[79,'棉花被小店'],[80,'镇上餐馆']]
 export const market={
   id:'market',seal:'市井记忆',layer:marketRule,
-  sections:[{id:'people',name:'六 · 桥与人',x:shop.at[0],y:272,end:'marketSeal'}],
+  sections:[
+    {id:'people',name:'九 · 空巷寻访',x:1992,y:348,end:'people'},
+    {id:'alley',name:'十 · 街巷烟火',x:1680,y:314,via:places.map(p=>p.id),end:'alley'},
+    {id:'marketSeal',name:'十一 · 重拾烟火',x:1790,y:530,end:'marketSeal'}
+  ],
   labels:marketLabels,nodes:Object.keys(marketLabels),
   audio:{scenes:Object.fromEntries(Object.keys(marketLabels).map(name=>[name,'market']))},
   enter:ctx=>scene(ctx,'market',marketLabels[ctx.nav.node.name],enter)
@@ -36,9 +40,18 @@ export const market={
 async function enter(ctx){
   const {node,nav,panel,root,assets,wait,sound}=ctx
   if(node.name==='people'){
-    await roll(ctx,.98,shop,()=>nav.go('alley',{visited:0}))
+    // The street hotspot reveals the exit. Merely opening this view earns nothing.
+    let note
+    function found(){
+      node.data.found=true
+      note.click()
+      const button=add(note,'button','advance','返回长卷 →')
+      button.onclick=ctx.finish
+    }
+    await roll(ctx,.98,node.data.found?null:shop,found)
     if(nav.signal.aborted)return
-    panel(['桥画好了，水也画好了。可是，一座只有桥和水的镇子，依然像一座静止的模型。','今天住在这里的人，究竟过着怎样的生活？'],null,null,'high')
+    note=panel(['桥画好了，水也画好了。可是，一座只有桥和水的镇子，依然像一座静止的模型。','今天住在这里的人，究竟过着怎样的生活？'],null,null,'high')
+    if(node.data.found)found()
     return
   }
   if(node.name==='marketSeal'){
@@ -108,7 +121,7 @@ async function enter(ctx){
   }
   if(visited===3){
     panel(['有人卖菜，有人做糕点，有人在无人摊位前留下买水钱。','今天的金泽，没有宏大的喧闹，只有细水长流的日常。','把今天看见的人，补回画里。'],
-      '补全长卷',()=>nav.go('marketSeal'),'high')
+      '返回长卷 →',ctx.finish,'high')
     return
   }
   panel(['去街边走走，看看今天的人在哪里。'],null,null,'high')

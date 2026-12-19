@@ -1,4 +1,4 @@
-import {dev,state,save,reset,complete,memory,chapters} from './journey.js'
+import {dev,state,save,reset,complete,memory,chapters,sectionIndex} from './journey.js'
 import {mix} from './sound.js'
 
 export function navigation(labels,render,stopAudio){
@@ -82,12 +82,14 @@ export function navigation(labels,render,stopAudio){
       history.length=0
       if(menu.value!=='start')history.push({name:'start',data:{}})
       // Simulated prerequisites live only in the dev page, never in jinze.v2.
-      const index=chapters.findIndex(c=>c.nodes?.includes(menu.value))
-      if(index>0||menu.value==='start')reset()
-      if(index>0){
-        for(const c of chapters.slice(0,index)){
-          memory.trigger(c.id)
-          for(const section of c.sections)if(!state.done.includes(section.id))state.done.push(section.id)
+      const index=sectionIndex(menu.value)
+      if(menu.value==='start'||index>=4)reset()
+      if(index>=0){
+        const previous=chapters.flatMap(c=>c.sections).slice(0,index)
+        for(const section of previous){
+          if(!state.done.includes(section.id))state.done.push(section.id)
+          const chapter=chapters.find(c=>c.sections.at(-1)===section)
+          if(chapter)memory.trigger(chapter.id)
         }
         state.count=memory.count
       }
