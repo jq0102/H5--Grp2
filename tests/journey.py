@@ -76,6 +76,7 @@ with sync_playwright() as pw:
     enter(3)
     p.wait_for_selector('#restore .hint')
     p.mouse.click(340,220)
+    click('.discovery button')
     listen()
     click('.award button')
     p.wait_for_selector('#hub .done')

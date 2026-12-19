@@ -32,13 +32,14 @@ export async function openBook(nav,typing,timing,reduced,content){
   nav.cleanup(()=>dialog.remove())
   document.body.append(dialog)
   if(!read)dialog.dispatchEvent(new CustomEvent('observation-sound',{detail:'page-turn',bubbles:true}))
-  await narrate(volume,dialog.querySelectorAll('p'),{nav,typing,timing,reduced,read,before:async i=>{
+  await narrate(volume,dialog.querySelectorAll('p'),{nav,typing,timing,reduced,read,before:async (i,skip)=>{
     if(core&&i===1){
       core.className=''
-      if(!read&&!reduced())await core.animate([{opacity:0,filter:'blur(9px)'},{opacity:1,filter:'blur(0)'}],1500).finished
+      if(!skip)await core.animate([{opacity:0,filter:'blur(9px)'},{opacity:1,filter:'blur(0)'}],1500).finished
     }
   }})
   if(nav.signal.aborted)return
+  core?.getAnimations().forEach(a=>a.finish())
   const next=dialog.querySelector('button')
   next.className=''
   function finish(){

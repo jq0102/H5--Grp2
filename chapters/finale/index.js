@@ -234,7 +234,8 @@ async function enter(ctx){
     reading(false)
   }
   async function reading(last){
-    view.show('reading')
+    if(last)root.classList.add('exhibition')
+    view.show(last?'insight':'reading')
     const paper=add('div','reflection')
     const lines=(last?thoughts:narration).map(text=>add('p','waiting',paper,text))
     const button=add('button','waiting',paper,'继续')
@@ -243,7 +244,7 @@ async function enter(ctx){
       button.className='appear'
       paper.onclick=null
     }
-    paper.onclick=reveal
+    if(!last)paper.onclick=reveal
     button.onclick=async e=>{
       e.stopPropagation()
       button.disabled=true
@@ -262,6 +263,11 @@ async function enter(ctx){
       next('finished')
       complete()
     }
+    if(last){
+      await narrate(paper,lines,{nav,typing,reduced})
+      if(!signal.aborted)button.className='appear'
+      return
+    }
     for(const p of lines){
       if(!paper.onclick)return
       p.className='appear'
@@ -270,10 +276,12 @@ async function enter(ctx){
     reveal()
   }
   function complete(){
+    root.classList.add('exhibition')
     const title=add('header','appear')
     add('h2','',title,'《金泽百态图》')
-    add('p','',title,'—— 绘制完成 ——')
+    add('p','',title,'绘制完成')
     const footer=add('footer','appear')
+    add('p','maxim',footer,thoughts[1])
     add('button','again',footer,'重新游览').onclick=()=>{
       const dialog=add('dialog','confirm')
       add('p','',dialog,'确定重新游览？本轮探索与记忆进度将清空。')

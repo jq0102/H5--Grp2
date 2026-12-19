@@ -161,3 +161,12 @@
   content:"";position:absolute;inset:10% 4% 11%;background:#f8efdc;z-index:-1;
   border-radius:4%;box-shadow:0 0 10px 5px #f8efdc
 }
+[data-chapter=bridge] #riverside svg #detail-bridge.seeking,
+[data-chapter=bridge] #riverside svg #detail-bridge.seen {
+  fill:none;stroke:#d8a043bb;stroke-width:.88;stroke-linecap:round;
+  filter:drop-shadow(0 0 2px #ffcf66) drop-shadow(0 0 5px #ffdf88)
+}
+[data-chapter=bridge] #riverside svg #detail-bridge.warm {stroke:#ffdb85}
+[data-chapter=bridge] #riverside svg #detail-bridge.seen {stroke-opacity:.23;filter:none}
+[data-chapter=bridge] #compare-hint {padding:.47em 1.15em;line-height:1.55}
+[data-chapter=bridge] #compare-hint span {font-size:.82em}

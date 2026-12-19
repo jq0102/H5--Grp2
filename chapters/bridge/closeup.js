@@ -4,8 +4,10 @@ import {highlight} from './brush.js'
 // Coordinates are fractions of the source width, expressed in thousandths.
 // The painting already contains the sketch, shop and pan.
 const details={
+  sketch:{path:'M35 219 C68 204 103 182 144 182 Q190 182 242 210 L252 276 L211 275 L197 266 C196 190 123 183 118 266 L93 277 L42 276Z'},
   bridge:{
-    path:'M448 153 Q562 82 670 80 Q760 80 902 143 L816 218 L772 233 C758 95 544 107 545 229 L456 244Z',
+    path:'M465.0 138.3 C535.0 110.0 590.8 79.2 665.0 80.0 C745.0 77.5 829.2 110.0 900.0 136.7 L874.2 160.0 L810.8 185.8 L815.8 204.2 L789.2 215.0 Q789.2 138.3 702.5 131.7 C630.0 120.0 562.5 146.7 545.8 229.2 L545.8 245.8 L520.8 243.3 L520.8 214.2 L492.5 213.3 L465.8 202.5 Z',
+    contour:'M464.2 137.5 Q527.5 109.2 570.0 96.7 Q668.3 55.8 822.5 111.7 L897.5 136.7 M467.5 170.8 C595.0 110.8 675.8 71.7 870.0 159.2 M525.8 216.7 C535.0 159.2 598.3 120.8 660.8 127.5 C747.5 123.3 782.5 171.7 787.5 229.2 M545.8 228.3 Q572.5 133.3 698.3 130.8 M546.7 229.2 L609.2 215.0',
     text:'这是一座供人通行的桥。\n人们从这里经过，走向河的另一岸。',x:647,y:56
   },
   shop:{
@@ -55,7 +57,7 @@ export async function approach(town,far,near,focus,duration){
   const ratio=near.naturalHeight/near.naturalWidth
   const width=Math.max(town.clientWidth,town.clientHeight/ratio)
   const height=width*ratio
-  const offset=Math.max(0,Math.min(width-town.clientWidth,width*.65-town.clientWidth/2))
+  const offset=0
   const progress=width>town.clientWidth?offset/(width-town.clientWidth):.5
   scene.style.setProperty('--position',progress)
   if(duration){
@@ -89,14 +91,17 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('viewBox','0 0 1000 '+height)
   scene.append(svg)
-  const shapes={}
+  const shapes={},hits={}
   for(const [id,item] of Object.entries(details)){
     const path=document.createElementNS(svg.namespaceURI,'path')
-    path.setAttribute('d',item.path)
+    hits[id]=new Path2D(item.path)
+    path.setAttribute('d',item.contour||item.path)
     path.id='detail-'+id
     svg.append(path)
     shapes[id]=path
   }
+  const probe=document.createElement('canvas').getContext('2d')
+  const contains=(id,p)=>probe.isPointInPath(hits[id],p.x,p.y)
   const bar=document.createElement('input')
   bar.id='near-position'
   bar.type='range'
@@ -118,9 +123,8 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   let stroke
   function fit(){
     end()
-    // The left 26% of this source contains a baked-in easel.
     const distance=scene.offsetWidth-town.clientWidth
-    bar.min=distance>0?Math.min(1,.263*scene.offsetWidth/distance):0
+    bar.min=0
     bar.hidden=distance<=0||Number(bar.min)>=1||town.dataset.state==='BOOK'
     scene.style.setProperty('--position',bar.value)
   }
@@ -129,6 +133,7 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   cleanup(()=>watcher.disconnect())
   bar.oninput=()=>{
     end()
+    if(sketch)review(true)
     nav.node.data.position=Number(bar.value)
     nav.node.data.adjusted=true
     scene.style.setProperty('--position',bar.value)
@@ -148,12 +153,23 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   cleanup(()=>steps.remove())
   let index=({board:0,search:1,temple:2,complete:3,book:3})[node.name]??0
   let busy=false,traced=0
-  function targets(){return busy||index>=3?[]:[order[index]]}
+  // The original sketch is a preview of the first target, never a fourth task.
+  let sketch=index===0&&!snapshot.reviewed&&!snapshot.adjusted
+  function targets(){return busy||index>=3?[]:[sketch?'sketch':order[index]]}
+  function review(manual=false){
+    if(!sketch)return
+    end()
+    sketch=false
+    snapshot.reviewed=true
+    if(manual)snapshot.adjusted=true
+    highlight(shapes.sketch,'seen')
+    stage()
+  }
   function stage(){
     busy=false
     traced=0
     for(const [i,id] of order.entries()){
-      highlight(shapes[id],i===index?'seeking':null)
+      highlight(shapes[id],!sketch&&i===index?'seeking':null)
       steps.children[i].className=i===index?'now':i<index?'past':''
     }
     scene.classList.toggle('simmer',index===1)
@@ -164,11 +180,16 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
       openBook(nav,typing,timing,reduced)
       return
     }
-    town.dataset.state=order[index]
-    hint.textContent=prompts[index]
+    town.dataset.state=sketch?'TRACE_SKETCH':order[index]
+    hint.textContent=sketch?'看看你的画稿，用笔描摹画中已有的景物。':prompts[index]
     const tip=document.createElement('span')
-    tip.textContent='拖动底部滑条：移动画面；按住鼠标或用手指滑动：毛笔描摹。'
+    tip.textContent='拖动滑条移动画面，按住鼠标或用手指描摹。'
     hint.append(tip)
+    if(sketch){
+      highlight(shapes.sketch,'seeking')
+      later(()=>{if(!stroke)review()},reduced()?900:4200)
+      return
+    }
     const distance=scene.clientWidth-town.clientWidth
     if(distance<=0)return
     const from=Number(bar.value)
@@ -189,10 +210,12 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
     focus(start)
   }
   function mark(id){
+    if(id==='sketch')return review()
     busy=true
     end()
     cue(town,id==='temple'?'bell':'confirm')
     highlight(shapes[id],'seen')
+    if(id==='bridge')highlight(shapes.sketch,'seen')
     const {x,y,text}=details[id]
     const note=document.createElement('p')
     note.className='observation-note'
@@ -211,6 +234,7 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
     if(!stroke) return
     if(stroke.started) cue(town,'brush-stop')
     stroke=null
+    if(sketch)later(()=>{if(!stroke)review()},1800)
   }
   function draw(a,b){
     const line=document.createElementNS(svg.namespaceURI,'path')
@@ -231,7 +255,7 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
   town.onpointermove=e=>{
     const cursor=point(e)
     for(const id of targets()){
-      shapes[id].classList.toggle('warm',shapes[id].isPointInFill(cursor))
+      shapes[id].classList.toggle('warm',contains(id,cursor))
     }
     if(stroke?.id!==e.pointerId || stroke.done) return
     const a=stroke.last,b=point(e)
@@ -250,11 +274,12 @@ export function observe(town,scene,brush,reduced,nav,typing,timing){
     const steps=Math.ceil(distance/4)
     for(let i=0;i<=steps;i++){
       const p=new DOMPoint(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps)
-      const hit=ids.find(id=>shapes[id].isPointInFill(p))
+      const hit=ids.find(id=>contains(id,p))
       if(hit){
         if(index===1)cue(town,'boil')
         traced+=distance/(steps+1)
-        if(traced<(index===0?30:12))continue
+        if(hit==='sketch')shapes.sketch.style.strokeWidth=.9+Math.min(1,traced/38)
+        if(traced<(hit==='sketch'?38:index===0?30:12))continue
         stroke.done=true
         mark(hit)
         break

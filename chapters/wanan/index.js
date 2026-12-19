@@ -31,7 +31,7 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
   const diagram=art('bridge-temple-connection.png','桥庙空间关系示意')
   // The three source images keep their own aspect ratios. Overlays use source coordinates.
   function write(panel,read){
-    return narrate(panel,panel.querySelectorAll('p'),{nav,typing,timing,reduced,read})
+    return narrate(panel.closest('.fragment,.citation')||panel,panel.querySelectorAll('p'),{nav,typing,timing,reduced,read})
   }
   function advance(name,data={}){
     nav.node.data.read=true
@@ -127,8 +127,8 @@ export async function enterMap(nav,typing,timing,reduced,cursor){
       <button class="photo" aria-label="放大历史地图"><span>查看大图 ＋</span></button>
       <figcaption>${caption}</figcaption></figure>
       <div class="citation"><small>桥庙记忆 · 万安桥</small><h1>桥挑庙</h1>
-      <div class="record-copy"><p>《金泽小志》记载：万安桥东堍有佛国亭，西堍有财神阁。</p>
-      <div class="record-book"><p>古桥承担交通功能，庙宇承担祭祀、祈福等信仰功能。</p></div></div>
+      <div class="record-copy"><p class="waiting">《金泽小志》记载：万安桥东堍有佛国亭，西堍有财神阁。</p>
+      <div class="record-book"><p class="waiting">古桥承担交通功能，庙宇承担祭祀、祈福等信仰功能。</p></div></div>
       <button class="waiting">看看桥与庙的关系 →</button></div>`)
     AncientBook(get('.record-book'))
     get('.chart').dataset.label='历史空间示意'

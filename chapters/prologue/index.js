@@ -126,8 +126,18 @@ function mountChapter(nav){
     button.disabled=false
     button.onclick=async()=>{
       button.disabled=true
-      if(!reduced())await panel.animate([{opacity:1},{opacity:0}],{duration:520,fill:'forwards'}).finished
-      nav.go('hub')
+      if(reduced())return nav.go('hub')
+      ink.style.zIndex=55
+      document.body.classList.add('opening-hub')
+      cleanup(()=>document.body.classList.remove('opening-hub'))
+      await wash(ink,panel,null,timing,id=>{if(id==='spread')mix.effect('ink')},atlas,config.ink)
+      if(signal.aborted)return
+      checkpoint('hub')
+      background.hidden=panel.hidden=true
+      document.body.style.background='#f7ead4'
+      phase('hub')
+      await hub(nav,line,reduced,ink)
+      document.body.classList.remove('opening-hub')
     }
   }
   async function bridge(){

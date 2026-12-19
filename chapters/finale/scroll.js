@@ -98,11 +98,14 @@ export function scrollView(ctx,root,panel,painting,marks){
     }
     const w=root.clientWidth,h=root.clientHeight
     const reading=mode==='reading'
+    const insight=mode==='insight',final=mode==='final'
+    // Leave room above both shafts for the fixed back and stamp controls on 4:3.
+    const narrow=w/h<1.55
     const scale=detail?Math.max(1.35*w/m.width,h*.74/m.height):
-      Math.min(w*.94/m.width,h*(reading?.51:.61)/m.height)
+      Math.min(w*.94/m.width,h*(reading?.51:insight?(narrow?.47:.495):final?.54:.61)/m.height)
     const range=Math.max(0,m.width*scale-w)
     mount.style.left=((w-m.width)/2+range*(.5-bar.value))+'px'
-    mount.style.top=(h*(reading?.317:mode==='final'?.51:.407)-m.height/2)+'px'
+    mount.style.top=(h*(reading?.317:insight?(narrow?.31:.296):final?.43:.407)-m.height/2)+'px'
     mount.style.transform='perspective(2400px) rotateX(0rad) scale('+scale+')'
   }
   const observer=new ResizeObserver(resize)

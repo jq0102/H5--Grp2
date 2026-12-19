@@ -14,7 +14,10 @@ with sync_playwright() as pw:
     page.tap('#mixer button')
     page.wait_for_timeout(1200)
     page.tap('#guide button')
+    page.wait_for_selector('#ink:visible')
+    assert page.is_disabled('#guide button') and not page.locator('#hub').count()
     page.wait_for_selector('.land i')
+    assert page.is_hidden('#ink') and page.is_hidden('#hub footer')
     assert not page.locator('.anchors button').count()
     page.wait_for_selector('#hub .active')
     assert page.locator('.anchors button:disabled').count()==3

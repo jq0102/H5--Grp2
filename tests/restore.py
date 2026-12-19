@@ -29,6 +29,7 @@ with sync_playwright() as pw:
         assert page.eval_on_selector('#panorama-position', 'e=>+e.value>0')
         page.eval_on_selector('#panorama-position', 'e=>{e.value=0;e.dispatchEvent(new Event("input"))}')
         (page.touchscreen.tap if touch else page.mouse.click)(340, 220)
+        click('.discovery button')
         page.wait_for_selector('.oral')
         assert page.inner_text('output') == '0/3'
         assert page.eval_on_selector('audio','e=>e.paused')

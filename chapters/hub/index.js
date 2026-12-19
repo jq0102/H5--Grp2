@@ -5,7 +5,7 @@ import {openingEase} from '../prologue/opening.js'
 import {config} from '../prologue/config.js'
 import {mix} from '../../core/sound.js'
 
-export async function hub(nav,line,reduced){
+export async function hub(nav,line,reduced,ink){
   const root=document.createElement('main')
   root.id='hub'
   const chapter=chapters.find(c=>!c.sections.length||c.sections.some(s=>!state.done.includes(s.id)))
@@ -37,6 +37,12 @@ export async function hub(nav,line,reduced){
   observer.observe(overlay,{attributes:true,attributeFilter:['style']})
   sync()
   nav.cleanup(()=>{observer.disconnect();view.lock();view.dispose();root.remove()})
+  if(ink){
+    if(!state.opened)land.style.clipPath='inset(0 100% 0 0)'
+    await ink.animate([{opacity:1},{opacity:0}],{duration:550,easing:'ease-out'}).finished
+    ink.hidden=true
+    if(nav.signal.aborted)return
+  }
   if(!state.opened){
     state.opened=true
     save()

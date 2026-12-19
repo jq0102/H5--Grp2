@@ -61,11 +61,11 @@ body .ancient-book:is(section,div)::after{
   border-radius:inherit;background:none;opacity:1
 }
 .ancient-book{border-radius:5% / 4%;text-align:center}
-.await-paragraph{cursor:pointer}
-.await-paragraph .paragraph-ready::after{
-  content:"﹀";position:absolute;margin-left:.3em;color:#994323;font-size:.85em
-}
-#archive .volume.ancient-book{width:min(59vw,101dvh);margin-bottom:3dvh}
+#archive .volume.ancient-book{width:min(56vw,91dvh);aspect-ratio:auto;margin-bottom:4dvh;padding:2.35em 0}
+#archive .book-copy{position:relative;line-height:1.72}
+.opening-hub :is(#hub header,#hub footer,#collection,#step-back,#jump){visibility:hidden}
+#wanan .roll-copy{inset:12% 14% 8%;display:flex;flex-direction:column;justify-content:center}
+#restore .discovery{gap:.5em}
 #guide{background:linear-gradient(#fff6e4eb,#f7e8cdee),var(--grain)}
 #hub #panorama-position{appearance:none;-webkit-appearance:none;background:none;--rail:#f4e3be;--gold:linear-gradient(#976339,#51331e);height:40px;cursor:ew-resize}
 #trace-steps{position:fixed;top:2.3dvh;left:50%;translate:-50% 0;white-space:nowrap;

@@ -68,7 +68,7 @@ async function enter(ctx,from){
   }
   function speak(panel,lines,read){
     if(panel.matches('.fair-intro,.discovery'))AncientBook(panel)
-    return narrate(panel,paragraphs(panel,lines),{nav,typing,timing,reduced,read})
+    return narrate(panel.closest('.reward')||panel,paragraphs(panel,lines),{nav,typing,timing,reduced,read})
   }
   function browse(active=false){
     lock()
@@ -97,7 +97,11 @@ async function enter(ctx,from){
     root.querySelector('.hint')?.remove()
     const panel=add('section','discovery')
     await speak(panel,discovery)
-    await wait(1450)
+    if(signal.aborted)return
+    const proceed=add('button','continue','继续')
+    panel.append(proceed)
+    await new Promise(resolve=>proceed.onclick=resolve)
+    proceed.disabled=true
     await fade(panel)
     if(signal.aborted)return
     next('abbot')
@@ -186,12 +190,15 @@ async function enter(ctx,from){
     const panel=AncientBook(add('section','reward'))
     const badge=document.createElement('div')
     badge.className='award waiting'
-    badge.innerHTML='<strong>桥庙记忆已解锁 · 1/3</strong><p hidden>你找到了桥和庙的关系，也看见了桥边曾经聚集的生活。</p><button hidden>返回长卷 →</button>'
+    badge.innerHTML='<strong>桥庙记忆已解锁 · 1/3</strong><p class="waiting">你找到了桥和庙的关系，也看见了桥边曾经聚集的生活。</p><button disabled class="waiting">返回长卷 →</button>'
     const stamp=new Image()
     stamp.src=seal.src
     stamp.alt='桥庙记忆'
     badge.prepend(stamp)
-    panel.append(badge)
+    const words=document.createElement('div')
+    const rows=paragraphs(words,reflection)
+    rows.forEach(p=>p.className='waiting')
+    panel.append(words,badge)
     if(signal.aborted)return
     badge.classList.remove('waiting')
     await wait(650)
@@ -204,11 +211,10 @@ async function enter(ctx,from){
     }
     const button=badge.querySelector('button')
     await wait(1250)
-    const words=document.createElement('div')
-    panel.insertBefore(words,badge)
-    await speak(words,reflection)
-    badge.querySelector('p').hidden=false
-    button.hidden=false
+    await narrate(panel,[...rows,badge.querySelector('p')],{nav,typing,reduced})
+    if(signal.aborted)return
+    button.className=''
+    button.disabled=false
     button.onclick=()=>document.dispatchEvent(new Event('section-finished'))
   }
 

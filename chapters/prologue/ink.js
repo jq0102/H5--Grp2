@@ -15,9 +15,18 @@ function prepare(canvas,line,town,atlas,spec){
   s.fillStyle='#efe5cb'
   s.fillRect(0,0,w,h)
 
-  const view=town.firstElementChild
-  const crop=framing(w,h,view)
-  s.drawImage(view,-crop.start,(h-crop.height)/2,crop.width,crop.height)
+  if(town){
+    const view=town.firstElementChild
+    const crop=framing(w,h,view)
+    s.drawImage(view,-crop.start,(h-crop.height)/2,crop.width,crop.height)
+  }else{
+    // Wet paper beneath the scroll before the shaft moves across it.
+    const paper=s.createLinearGradient(0,0,0,h)
+    paper.addColorStop(0,'#fff6e3')
+    paper.addColorStop(1,'#f7ead4')
+    s.fillStyle=paper
+    s.fillRect(0,0,w,h)
+  }
 
   const mask=document.createElement('canvas')
   const mw=mask.width=560
@@ -68,7 +77,7 @@ function prepare(canvas,line,town,atlas,spec){
     ctx.globalCompositeOperation='source-in'
     ctx.drawImage(scene,0,0)
     ctx.globalCompositeOperation='destination-over'
-    for(let i=0;i<wet.length;i++) pixels[i*4+3]=wet[i]*.83
+    for(let i=0;i<wet.length;i++) pixels[i*4+3]=wet[i]*(town ? .83 : 1)
     m.putImageData(image,0,0)
     ctx.drawImage(mask,0,0,w,h)
     ctx.globalCompositeOperation='source-over'

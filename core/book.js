@@ -18,7 +18,7 @@ export function paragraphs(panel,lines){
 }
 
 // Reserve the final line breaks before revealing a single character.
-export async function narrate(panel,rows,{nav,typing,timing,reduced,read,before}){
+export async function narrate(panel,rows,{nav,typing,reduced,read,before,character=34,pause=250}){
   const instant=read||reduced()
   const wait=ms=>new Promise(resolve=>nav.later(resolve,ms))
   const groups=Array.from(rows,p=>{
@@ -34,38 +34,35 @@ export async function narrate(panel,rows,{nav,typing,timing,reduced,read,before}
     p.replaceChildren(...chars)
     return chars
   })
-  let fill=false,advance,last=-Infinity
-  function click(e){
+  let skip=instant
+  let interrupt
+  const skipped=new Promise(resolve=>interrupt=resolve)
+  function finishText(e){
     if(e.target.closest('button,input'))return
     e.stopPropagation()
-    if(performance.now()-last<200)return
-    last=performance.now()
-    if(advance)advance()
-    else {fill=true;typing.stop()}
-  }
-  panel.addEventListener('click',click,{signal:nav.signal})
-  for(const [i,chars] of groups.entries()){
-    if(nav.signal.aborted)return
-    if(before)await before(i)
-    for(const char of chars){
-      if(nav.signal.aborted)return
-      char.className=''
-      if(!instant&&!fill){
-        typing.key(char.textContent)
-        await wait(timing.character)
-      }
-    }
-    if(nav.signal.aborted)return
+    skip=true
     typing.stop()
-    if(!instant&&i<groups.length-1){
-      rows[i].classList.add('paragraph-ready')
-      panel.classList.add('await-paragraph')
-      await new Promise(resolve=>advance=resolve)
-      rows[i].classList.remove('paragraph-ready')
-      panel.classList.remove('await-paragraph')
-      advance=null
-      fill=false
-    }
+    for(const row of groups)for(const ch of row)ch.className=''
+    interrupt()
   }
-  panel.removeEventListener('click',click)
+  panel.addEventListener('click',finishText,{signal:nav.signal})
+  try{
+    for(const [i,chars] of groups.entries()){
+      if(nav.signal.aborted)return
+      if(before)await Promise.race([before(i,skip),skipped])
+      for(const char of chars){
+        if(nav.signal.aborted)return
+        char.className=''
+        if(!skip){
+          typing.key(char.textContent)
+          await Promise.race([wait(character),skipped])
+        }
+      }
+      if(nav.signal.aborted)return
+      typing.stop()
+      if(!skip&&i<groups.length-1)await Promise.race([wait(pause),skipped])
+    }
+  }finally{
+    panel.removeEventListener('click',finishText)
+  }
 }

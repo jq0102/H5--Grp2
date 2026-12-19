@@ -26,7 +26,7 @@ with sync_playwright() as p:
         tap(r['x']+1310*r['width']/2172,r['y']+490*r['height']/724)
         a.wait_for_selector('#arrival button')
         click('#arrival button')
-        a.wait_for_selector('[data-state=bridge]')
+        a.wait_for_selector('[data-state=TRACE_SKETCH]')
         town=a.locator('#town')
         bar=a.locator('#near-position')
         scene=a.locator('#riverside')
@@ -48,6 +48,10 @@ with sync_playwright() as p:
                 a.mouse.up()
         def slide(right):
             bar.evaluate("(e,r)=>{e.value=r?e.max:e.min;e.dispatchEvent(new Event('input'))}",right)
+        assert a.locator("#detail-sketch.seeking").count()==1
+        stroke(95,199)
+        a.wait_for_selector("[data-state=bridge]")
+        assert a.locator("#detail-sketch.seen").count()==1
         slide(False)
         stroke(300,253)
         assert town.get_attribute('data-state')=='bridge'

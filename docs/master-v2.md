@@ -5,7 +5,7 @@
 根目录运行 `python3 -m http.server 3100 --bind 127.0.0.1`。正常体验打开 http://127.0.0.1:3100/ ，开发跳转打开 http://127.0.0.1:3100/?dev=1 。测试菜单在右下，包含长卷、四节、终章盖印、采访、补充旁白、感悟、绘制完成及参考文献。开发场景只在内存中模拟进度，音量偏好在同一来源通用。
 
 - 序章直接展示全部文案。点击展开后，拖动长卷或底部滑块，点击红色入口。绿色允许回顾，锁定项不可进入。右上角印章回到长卷，不会自动结算未完成的小节。
-- 近景只用滑条移动，按住在实景依次描摹桥、锅和屋檐。阅读时点击补齐本段，下一次点击进入下段。系统开启减少动态效果时直接呈现完整内容。
+- 近景只用滑条移动，按住在实景依次描摹桥、锅和屋檐。画板复用原图，描摹画稿或稍候即可观察实桥。正文按每字 34 毫秒连续显示，段间停顿 250 毫秒。单击补齐当前面板并停声，下一次操作才继续。系统开启减少动态效果时直接呈现完整内容。
 - 章节以 `core/journey.js` 的顺序解锁。正式进度保存在同源 localStorage 的 `jinze.v2`，包括小节、导航历史、卷面位置、已浏览照片、已连线、记忆数及盖印数。仅存可序列化的检查点。按记忆顺序重建遮挡、彩色和人物层，不保存大幅位图。刷新从节点恢复，不恢复半次笔画或动画帧。确认重新游览清除本轮进度，保留 `jinze.audio` 偏好。
 - 本分支基线尚未交付水乡与市井模块。第一章回卷后保持 1/3，允许回顾。开发菜单可预演终章，用已有高清彩卷模拟未交付区域，未添加虚构人物或船只。
 
@@ -23,7 +23,7 @@
 |enter|接收 {nav,typing,timing,reduced,memory,mix,audio,award,finish}。按 nav.node.name 渲染。用 nav.go 切换独立视图，nav.checkpoint 记录同一视图中的下一状态，nav.cleanup 释放监听与资源，延时用 nav.later|
 |onSection、onComplete|首次结算小节、章末时的回调。仅章末实际完成后调用 award() 一次。结束页按钮调用 finish()，统一回卷；集齐三章且完成最后小节才出现终章入口|
 
-- `core/book.js` 的 AncientBook(panel) 装饰原容器，保留整页连续文字区。narrate(panel, rows, {nav,typing,timing,reduced,read}) 接受段落元素数组。按钮独立渲染。
+- `core/book.js` 的 AncientBook(panel) 装饰原容器，保留整页连续文字区。narrate(panel, rows, {nav,typing,reduced,read,character,pause}) 接受段落元素数组。按钮独立渲染。
 - `chapters/fair/interview.js` 的 interview(root,nav,url,finish,{label,cues,duration,onTime}) 统一控制字幕及播放，onTime 按秒更新照片，不在里面发奖励。容器应复用 fair/style.css 中的 .oral 系列样式。各章需使用已授权原声和对应时间轴。
 - `core/sound.js` 统一混音。mix.effect(name) 或 observation-sound 事件接入交互声音。无需各章再次初始化 AudioContext。
 
