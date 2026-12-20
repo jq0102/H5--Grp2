@@ -73,7 +73,5 @@ export const references={
       "[18] 澎湃研究所（2025）.《用社群活动维系“不开发”古镇的生命力》.",
       "https://www.thepaper.cn/newsDetail_forward_30778236"
     ]
-  ],
-  "历史照片及影像来源": [],
-  "实地采风与口述采访": []
+  ]
 }
