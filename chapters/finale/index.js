@@ -320,6 +320,7 @@ async function enter(ctx,prepared){
       dialog.showModal()
     }
     add('button','sources',footer,'参考文献').onclick=()=>bibliography()
+    add('small','ai-credit',footer,'本作品部分视觉素材与内容制作借助人工智能工具辅助完成。')
   }
   function bibliography(){
     const dialog=add('dialog','bibliography')
@@ -336,7 +337,6 @@ async function enter(ctx,prepared){
         a.rel='noopener noreferrer'
       }
     }
-    add('small','ai-credit',list,'本作品部分视觉素材与内容制作借助人工智能工具辅助完成。')
     close.onclick=add('button','',dialog,'返回').onclick=()=>dialog.close()
     dialog.onclose=()=>{dialog.remove();root.dataset.stage='finished'}
     dialog.showModal()
