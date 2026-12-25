@@ -57,7 +57,7 @@ body[data-phase=finale] #rotate{z-index:26}
 #finale .bibliography{width:min(43em,75vw);font-size:min(2.1dvh,1.6vw)}
 #finale .dismiss{position:absolute;top:1.5em;right:2em}
 #finale .list{max-height:54dvh;overflow:auto;text-align:left;user-select:text}
-#finale .ai-credit{display:block;margin-top:1.25em;text-align:center;color:#766453;letter-spacing:.04em;line-height:1.65}
+#finale .ai-credit{font-size:max(11px,.8em);padding:0 1em;text-align:center;color:#766453;letter-spacing:.04em;line-height:1.65}
 #finale h3{color:var(--rust);margin:.9em 0 .4em}
 #finale a{display:block;padding:.35em 0;color:inherit;text-decoration-color:#bc956c}
 @media(prefers-reduced-motion:reduce){#finale *{animation:none!important;transition:none!important}}
